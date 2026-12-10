@@ -1,10 +1,16 @@
-# ElliFit 1.7.0
+# ElliFit 1.8.0
 
-Lokale Auswertung monochromatischer Ellipsometrie mit globaler Suche nach Schichtdicke, Brechungsindex oder Extinktionskoeffizient. Ein oder zwei Parameter können gleichzeitig frei sein.
+Lokale Auswertung monochromatischer Ellipsometrie mit globaler Suche nach einem oder zwei Schichtparametern. Eine ausgewählte X/Y-Lösung lässt sich mit einer zusätzlichen Dicke, einem Brechungsindex oder einem Extinktionskoeffizienten lokal verfeinern.
 
-**[ElliFit 1.7.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.7.0/ElliFit_1.7.0.zip)** · [Versionsseite](https://github.com/kangaroocry/ElliFit/releases/tag/v1.7.0)
+**[ElliFit 1.8.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.8.0/ElliFit_1.8.0.zip)** · [Versionsseite](https://github.com/kangaroocry/ElliFit/releases/tag/v1.8.0)
 
 Unter Windows das ZIP vollständig entpacken und **`Start_Windows.bat`** doppelklicken. Der Starter verwendet auch WinPython aus dem Benutzer-PATH.
+
+## Neu in 1.8.0
+
+Nach einer globalen X/Y-Suche die gewünschte Lösung oder periodische Wiederholung auswählen und **Mit drittem Parameter verfeinern …** öffnen. Z startet beim Wert des verwendeten Schichtmodells. Seine lokalen Grenzen sind einstellbar. Die Tabelle vergleicht alle drei Parameter und den Winkel-RMS vor und nach dem Fit. Die Δ/Ψ-Kurven lassen sich gemeinsam mit den Messungen anzeigen.
+
+ElliFit weist auf unterbestimmte Einwinkelfits, starke Kopplung und erreichte Grenzen hin. Lokale Ergebnisse lassen sich als Tabelle kopieren, exportieren und in die zugehörigen Schichten übernehmen. [Bedienung und mathematischer Hintergrund](https://github.com/kangaroocry/ElliFit/blob/v1.8.0/README.md)
 
 ## Neu in 1.7.0
 
