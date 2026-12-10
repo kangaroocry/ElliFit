@@ -103,6 +103,9 @@ class Parameter(Validated):
     def bounds(self):
         if not re.fullmatch(r'layers\.\d+\.(n|k|thickness_nm)|substrate\.(n|k)|ambient\.n', self.path):
             raise ValueError('Ungültiger Parameterpfad.')
+        if self.path.startswith('layers.'):
+            _, index, field = self.path.split('.')
+            self.path = f'layers.{int(index)}.{field}'
         cap = 1e8 if self.path.endswith('thickness_nm') else 100
         if not 0 <= self.lower < self.upper <= cap:
             raise ValueError('Ungültige Suchgrenzen.')
@@ -138,7 +141,7 @@ class FitRequest(Validated):
     @model_validator(mode='after')
     def paths(self):
         if len({p.path for p in self.parameters}) != len(self.parameters):
-            raise ValueError('Zwei verschiedene Parameter wählen.')
+            raise ValueError('Jeden Fitparameter nur einmal auswählen.')
         for p in self.parameters:
             if p.path.startswith('layers.') and int(p.path.split('.')[1]) >= len(self.model.layers):
                 raise ValueError('Die ausgewählte Schicht existiert nicht.')
@@ -181,6 +184,12 @@ def parameter_label(model, path):
     parts = path.split('.')
     quantity = {'thickness_nm': 'Schichtdicke', 'n': 'Brechungsindex', 'k': 'Extinktionskoeffizient'}[parts[-1]]
     return quantity + ' ' + medium_label(model, path) + (' (nm)' if parts[-1] == 'thickness_nm' else '')
+
+
+def parameter_details(model, parameter):
+    path = parameter.path
+    return parameter.model_dump() | dict(label=parameter_label(model, path), symbol=parameter_symbol(model, path),
+                                         medium_label=medium_label(model, path))
 
 
 def wrap(value):
@@ -781,6 +790,27 @@ def solve(request, progress=lambda p, m: None, cancel=None):
                     periodicity, warnings, flat, started, progress, zero_candidates)
 
 
+def comparison_curve(model, parameters, values, geometry_angles):
+    """Theory curve on the incidence-angle axis or the original X/Y scan axis."""
+    multi = len(geometry_angles) > 1
+    col = next((i for i, p in enumerate(parameters) if p.path.endswith('thickness_nm')), 0)
+    par = parameters[col]
+    if multi:
+        x = np.unique(np.r_[np.linspace(min(geometry_angles), max(geometry_angles), 500), geometry_angles])
+        d, p = simulate(model, x)
+        xlabel, scale = 'Einfallswinkel φ (°)', 'linear'
+    else:
+        x = np.r_[0, np.geomspace(par.positive_min,par.upper,999)] if par.scale == 'log' and par.lower == 0 else np.geomspace(par.lower, par.upper, 1000) if par.scale == 'log' else np.linspace(par.lower, par.upper, 1000)
+        x = np.unique(np.r_[x, values[col]])
+        d, p = simulate(model, geometry_angles, x[:, None], [par.path])
+        d, p = d.T, p.T
+        xlabel, scale = parameter_label(model, par.path), par.scale
+    return dict(mode='angle' if multi else 'parameter', xlabel=xlabel,
+                parameter_path=None if multi else par.path, point_x=None if multi else float(values[col]),
+                scale=scale, x=x.tolist(), delta=safe_list(d[0]), psi=safe_list(p[0]),
+                zero_floor=par.positive_min if not multi and par.path.endswith('.k') else None)
+
+
 def comparison(request, values):
     m = request.model.model_dump()
     for p, v in zip(request.parameters, values):
@@ -789,19 +819,7 @@ def comparison(request, values):
     from .statistics import RepeatAnalysis
     analysis = RepeatAnalysis(rows, request.duplicate_policy, request.angle_tolerance, request.metric, request.uncertainty_mode == 'auto')
     obs = analysis.display
-    multi = len(obs.geometry_angles) > 1
-    col = next((i for i, p in enumerate(request.parameters) if p.path.endswith('thickness_nm')), 0)
-    if multi:
-        x = np.unique(np.r_[np.linspace(obs.angles.min(), obs.angles.max(), 500), obs.angles])
-        d, p = simulate(m, x)
-        xlabel, scale = 'Einfallswinkel φ (°)', 'linear'
-    else:
-        par = request.parameters[col]
-        x = np.r_[0, np.geomspace(par.positive_min,par.upper,999)] if par.scale == 'log' and par.lower == 0 else np.geomspace(par.lower, par.upper, 1000) if par.scale == 'log' else np.linspace(par.lower, par.upper, 1000)
-        x = np.unique(np.r_[x, values[col]])
-        d, p = simulate(m, obs.geometry_angles, x[:, None], [par.path])
-        d, p = d.T, p.T
-        xlabel, scale = parameter_label(m, par.path), par.scale
+    curve = comparison_curve(m, request.parameters, values, obs.geometry_angles)
     fd, fp = simulate(m, obs.angles)
     points, residuals = [], []
     for j, group in enumerate(obs.groups):
@@ -820,9 +838,11 @@ def comparison(request, values):
             display = [rows[i] for i in group]
         for r in display:
             phase = r['delta'] % 360 if r['delta'] is not None and r['psi'] not in (None,0,90) else None
-            points.append(dict(x=float(obs.angles[j]) if multi else float(values[col]), delta=phase, psi=r['psi'], source=r['source'],comment=r.get('comment',''),line=r.get('line',0), **context_fields(r)))
+            points.append(dict(x=float(obs.angles[j]) if curve['point_x'] is None else curve['point_x'], delta=phase, psi=r['psi'], source=r['source'],comment=r.get('comment',''),line=r.get('line',0), **context_fields(r)))
     phase_sensitive_angles = sorted({r['model_angle'] for r in residuals
         if r['fit_psi'] is not None and min(r['psi'], 90-r['psi'], r['fit_psi'], 90-r['fit_psi']) <= 1})
-    fixed_label = parameter_label(m, request.parameters[1 - col].path) if not multi and len(request.parameters) == 2 else None
+    fixed_label = next((parameter_label(m, p.path) for p in request.parameters
+                        if curve['mode'] == 'parameter' and p.path != curve['parameter_path']), None)
     from .optical_diagnostics import residual_summary
-    return dict(residual_summary=residual_summary(residuals), phase_warning_angles=phase_sensitive_angles, mode='angle' if multi else 'parameter', xlabel=xlabel, parameter_path=None if multi else request.parameters[col].path, scale=scale, x=x.tolist(), delta=safe_list(d[0]), psi=safe_list(p[0]), points=points, residuals=residuals, fitted_model=m, fixed_parameter_label=fixed_label, zero_floor=request.parameters[col].positive_min if not multi and request.parameters[col].path.endswith('.k') else None)
+    return curve | dict(residual_summary=residual_summary(residuals), phase_warning_angles=phase_sensitive_angles,
+                        points=points, residuals=residuals, fitted_model=m, fixed_parameter_label=fixed_label)

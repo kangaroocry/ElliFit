@@ -166,7 +166,9 @@ def parameter_uncertainty(obj, values, bootstrap=0):
                              sensitivity_singular_values=[],condition_number=None,strongly_correlated=False,local_relation=None)
     weighted_jac=np.vstack([np.linalg.cholesky(w).T@J[j*width:(j+1)*width] for j,w in enumerate(weights)])
     sj=np.linalg.svd(weighted_jac,compute_uv=False)
-    rank=int(np.sum(sj>max(1e-13,sj[0]*1e-10)))
+    # Even the three Stokes coordinates span only two tangent directions per angle.
+    rank=min(2 * len(obj.obs.geometry_angles), int(np.sum(sj>max(1e-13,sj[0]*1e-10))))
+    weak = weak or rank < len(values)
     coupling=None;relation=None
     if len(values)==2:
         denom=math.sqrt(max(0.,information[0,0]*information[1,1]))
@@ -177,12 +179,21 @@ def parameter_uncertainty(obj, values, bootstrap=0):
             slope=-information[dependent,independent]/information[dependent,dependent]*scales[dependent]/scales[independent]
             relation=dict(dependent_index=dependent,independent_index=independent,slope=float(slope),center=values.tolist(),
                 note='Lokale lineare Kompensationsrichtung der gewählten Lösungsfamilie; keine globale exakte Lösungskurve.')
-    result.update(sensitivity_rank=rank,sensitivity_singular_values=sj.tolist(),
-        condition_number=float(sj[0]/sj[-1]) if sj[-1]>0 else None,coupling_correlation=coupling,
+    result.update(weak=weak, sensitivity_rank=rank,sensitivity_singular_values=sj.tolist(),
+        condition_number=float(sj[0]/sj[-1]) if rank==len(values) and sj[-1]>0 else None,coupling_correlation=coupling,
         strongly_correlated=coupling is not None and abs(coupling)>.995,local_relation=relation)
     if weak:
         result['note'] = 'Rangdefekt oder sehr starke Parameterkorrelation; keine verlässlichen lokalen Fehlerbalken.'
         return result
+    if len(values) == 3:
+        # Correlations of the local inverse information include the third free
+        # direction. They also work without an estimate of measurement scatter.
+        inverse = np.linalg.solve(information, np.eye(3))
+        deviations = np.sqrt(np.diag(inverse))
+        corr = np.clip(inverse / np.outer(deviations, deviations), -1, 1)
+        pairs = [dict(paths=[obj.paths[i], obj.paths[j]], correlation=float(corr[i, j]))
+                 for i in range(3) for j in range(i) if abs(corr[i, j]) > .995]
+        result.update(coupled_pairs=pairs, strongly_correlated=bool(pairs))
     operator = np.diag(scales) @ np.linalg.solve(information, jtw)
     Cstat = None
     if analysis.complete:

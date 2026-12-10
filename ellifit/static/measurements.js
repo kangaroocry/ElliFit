@@ -5,13 +5,19 @@ function newLayerId() {
 }
 
 function applyFittedParameters() {
- if (!state.comparison || !flushFitInputs()) return;
+ if (!state.comparison) return;
+ const parameters = state.result.parameters;
+ return transferFitValues(parameters, parameters.map(p => getPath(state.comparison.fitted_model,p.path)));
+}
+
+function transferFitValues(parameters, values) {
+ if (!flushFitInputs()) return;
  const fitted = state.result.model;
  const targets = [];
  if (state.modelDocument !== state.fittedDocument) {
   return toast('Diese Lösung gehört zu einem anderen Modelldokument. Das frühere Fitmodell kann separat geöffnet werden.', 'warning');
  }
- for (const param of state.result.parameters) {
+ for (const [i, param] of parameters.entries()) {
   let target = param.path;
   if (target.startsWith('layers.')) {
    const parts = target.split('.');
@@ -21,7 +27,7 @@ function applyFittedParameters() {
    target = 'layers.' + index + '.' + parts[2];
   }
   targets.push({target, label:param.label, before:getPath(fitted,param.path), current:getPath(state.model,target),
-   value:getPath(state.comparison.fitted_model,param.path)});
+   value:values[i]});
  }
  const conflicts = targets.filter(t => t.current !== t.before && t.current !== t.value);
  if (conflicts.length && !confirm('Folgende Fitparameter wurden nach diesem Fit bearbeitet. Diese Werte ersetzen?\n' +

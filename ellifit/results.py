@@ -7,7 +7,7 @@ import time
 import numpy as np
 from scipy.optimize import brentq
 
-from .core import comparison, finite_number, fixed_value_minimum, medium_label, parameter_label, parameter_symbol, put, safe_list, simulate, wrap
+from .core import comparison, finite_number, fixed_value_minimum, parameter_details, parameter_label, put, safe_list, simulate, wrap
 from .measurement_plan import next_angle
 from .statistics import group_periodic_candidates, parameter_uncertainty
 
@@ -190,7 +190,7 @@ def finalize(request,obj,candidates,grids,points,scores,rms_grid,periodicity,war
     best_periods=best['periods']
     periodicity['periods']=best_periods
     if best_periods:periodicity['kind']='exact' if len(obj.paths)==1 else 'lattice' if len(best_periods)==2 else 'conditional'
-    result=dict(model=obj.model,parameters=[p.model_dump()|dict(label=parameter_label(obj.model,p.path),medium_label=medium_label(obj.model,p.path),symbol=parameter_symbol(obj.model,p.path)) for p in request.parameters],
+    result=dict(model=obj.model,parameters=[parameter_details(obj.model, p) for p in request.parameters],
         settings=request.model_dump(exclude={'model','parameters','measurements'}),solutions=solutions,surface=surface,
         periodicity=periodicity,measurement_uncertainty=obj.analysis.public(),zero_tests=zero_tests,identifiability=diagnostics,
         minimum_checks=getattr(obj,'minimum_checks',None),

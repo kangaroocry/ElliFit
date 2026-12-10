@@ -1,6 +1,14 @@
-# Prüfprotokoll – ElliFit 1.7.0
+# Prüfprotokoll – ElliFit 1.8.0
 
 Stand 10. Dezember 2026. Numerik, API und Browseroberfläche wurden unter Linux geprüft. Die Windows-Ausführung steht aus.
+
+## Prüfung von 1.8.0
+
+**118 automatisierte Tests bestanden.** Die früheren privaten Originaldateien waren für einen optionalen Importtest nicht verfügbar. Zehn JavaScript-Dateien bestanden die Syntaxprüfung.
+
+- Bei einem simulierten Film auf Si mit 632,8 nm Wellenlänge und Messwinkeln von 55°, 70° und 76° ergab der globale X/Y-Fit bei festem k = 0 einen Winkel-RMS von 0,283338°. Mit lokal freiem k wurden d = 118 nm, n = 1,46 und k = 0,020 bis auf numerische Rundung wiedergefunden. Eine auf 0,008 begrenzte k-Obergrenze wurde erreicht und gekennzeichnet.
+- Bei 70° allein hatte die Empfindlichkeitsmatrix auch mit Wiederholungen und in der Stokes-Darstellung höchstens Rang zwei. Die geprüfte periodische Wiederholung 3.202 lieferte ihren eigenen Startwert. Ein Mehrschichttest gewann die Dicke einer separaten Oxidschicht zurück. Winkelmittelwerte, Kovarianzgewichtung und Stokes-Zielfunktion wurden mit unabhängig erneut ausgewerteten Ausgangskriterien und dem Winkel-RMS der Rohwerte abgeglichen.
+- Im Chromium-Browser wurden die Ausgangslösung und ihre Fehlerlandschaft vor und nach zwei Verfeinerungen verglichen. Geprüft wurden Grenzprüfung, Einwinkelwarnung, überlagerte Δ/Ψ-Kurven, Kopie in die Zwischenablage, CSV, JSON, Laborbericht, Übernahme aller drei Werte und Rückgängig. Frühere Eingabestände, getrennte Arbeitsblätter und das Ersetzen des globalen Fits wurden geprüft. Der Dialog ließ sich bei 390 Pixeln Breite bedienen.
 
 ## Prüfung von 1.7.0
 

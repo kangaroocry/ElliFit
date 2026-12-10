@@ -22,6 +22,7 @@ from . import __version__
 from .core import Cancelled, FitRequest, Model, Observations, Row, comparison, parse_data, simulate, solve
 from .core import Medium, Objective, Parameter, Validated, finite_number, parameter_label, put
 from .measurement_plan import family_values
+from .local_fit import LocalFitInput, refine_solution
 from .statistics import RepeatAnalysis, parameter_uncertainty
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +62,7 @@ async def bad_file(request, exc):
 
 
 WORKSHEET_ASSETS = ('app.js', 'documents.js', 'workspace.js', 'interactions.js', 'objective.js',
-                    'measurements.js', 'workbench.js', 'clipboard.js', 'style.css', 'workbench.css')
+                    'measurements.js', 'workbench.js', 'clipboard.js', 'local-fit.js', 'style.css', 'workbench.css')
 
 
 def versioned_page(template, assets):
@@ -547,6 +548,17 @@ def validate_session(body: dict):
 class TrialInput(BaseModel):
     values:list[float]=Field(min_length=1,max_length=2)
     name:str=Field(default='',max_length=120)
+
+
+@app.post('/api/jobs/{key}/local-fit')
+def local_fit(key: str, body: LocalFitInput):
+    job = job_by_id(key)
+    if job['status'] != 'completed':
+        raise HTTPException(409, 'Zuerst die globale Suche abschließen.')
+    try:
+        return refine_solution(job['request'], job['result']['solutions'], body, job.get('cancel'))
+    except Cancelled:
+        raise HTTPException(409, 'Die Auswertung wurde geschlossen.')
 
 
 @app.post('/api/jobs/{key}/trial')

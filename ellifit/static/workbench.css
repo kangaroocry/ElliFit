@@ -1,4 +1,43 @@
 /* Preparation and evaluation share the same navigation and reading order. */
+.local-fit-tools {display:grid;justify-items:start;gap:7px;margin:12px 0}
+.local-fit-history {display:flex;flex-wrap:wrap;gap:5px}
+.local-fit-history:empty {display:none}
+#localFitDialog {box-sizing:border-box;width:min(680px,calc(100% - 24px));max-height:90vh;overflow:auto;padding:clamp(14px,3vw,26px);color:var(--ink)}
+#localFitDialog h2 {margin:0;font-size:21px}
+#localFitDialog .heading {position:sticky;top:0;z-index:3;align-items:start;flex-wrap:nowrap;background:white;padding-block:4px}
+#localFitDialog .caption {margin:8px 0 12px;color:var(--ink-muted);line-height:1.45}
+#localFitFields {margin:0;padding:0;border:0;min-width:0}
+#localFitFields:disabled {opacity:.65}
+#localFitFields select {width:100%;margin-bottom:10px}
+.local-range {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.local-range label {margin:0}
+.local-range output {display:block;padding:7px 0;font:15px var(--mono);color:var(--ink)}
+.local-range input {width:100%}
+#localFitResult {margin-top:17px;border-top:1px solid var(--rule)}
+#localFitResult h3 {margin:14px 0 8px;font-size:17px;scroll-margin-block:4rem}
+#localFitTable table {width:100%;table-layout:fixed}
+#localFitTable th,#localFitTable td {text-align:right;padding:6px;vertical-align:middle}
+#localFitTable th {position:static;color:var(--ink)}
+#localFitTable tbody th {background:transparent}
+#localFitTable th:first-child {text-align:left;width:44%;white-space:normal;overflow-wrap:anywhere}
+#localFitTable th small {display:block;font-weight:400;color:var(--ink-muted)}
+#localFitTable .local-rms {font-weight:650;background:#edf5f4}
+#localFitDialog .local-warning,#localFitDialog .local-error {color:#62420a;background:#fff3d4;border-left:3px solid #d69a27;padding:8px 12px;line-height:1.45;font-size:14px}
+#localFitDialog ul.local-warning {padding-left:28px}
+#localFitDialog .local-warning li {margin:3px 0;color:inherit;line-height:1.45}
+#localFitResult .actions {justify-content:flex-end}
+#localFitResult .actions button {flex:0 1 auto;font-size:14px}
+#localFitDialog .local-error {color:#7b2922;background:#fbece9;border-color:#c9584a}
+#localFitStatus {color:var(--ink-muted);line-height:1.4}
+#localCurves {margin:10px 0}
+#localComparisonPlot {height:clamp(240px,36vh,340px)}
+#localSliceNote {margin:0 0 6px}
+@media(max-width:440px) {
+ .local-range {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .local-range>div {grid-column:1/-1;display:flex;gap:10px;align-items:center}
+ .local-range output {padding:0}
+ #localFitDialog .actions {flex-wrap:wrap}
+}
 :root { --ink:#18373d; --ink-muted:#445f64; --rule:#cedbd9; --action:#076569; }
 body { color:var(--ink); background:#f4f7f6; font-family:Inter,"Segoe UI",Arial,sans-serif; font-size:15px; }
 body [hidden] { display:none !important; }

@@ -86,10 +86,22 @@ function clipboardSolutions(scope) {
     ]};
 }
 
-function buildResultClipboard(scope) {
+function localClipboardSection(fit) {
+    return {
+        title: localFitName(fit),
+        header: ['Parameter', 'Startwert', 'Lokaler Fitwert', 'Untergrenze', 'Obergrenze'],
+        rows: [
+            ...fit.parameters.map((p, i) => [['X', 'Y', 'Z'][i]+' · '+p.label, fit.start_values[i], fit.values[i], p.lower, p.upper]),
+            ['Winkel-RMS (°)', fit.start_rmse_deg ?? 'Unbestimmt', fit.rmse_deg ?? 'Unbestimmt', '', ''],
+            ...fit.warnings.map(w => ['Hinweis', w, '', '', '']),
+        ],
+    };
+}
+
+function buildResultClipboard(scope, localFit = null) {
     const {model, parameters, counts} = state.result;
     const snapshot = resultSnapshot();
-    const solutions = clipboardSolutions(scope);
+    const solutions = localFit ? null : clipboardSolutions(scope);
     const metadata = [
         ['Version', UI_VERSION],
         ['Schichtmodell', model.name],
@@ -102,18 +114,20 @@ function buildResultClipboard(scope) {
     ];
     if (window.frameElement?.title) metadata.unshift(['Auswertung', window.frameElement.title]);
     if (state.resultStale) metadata.push(['Eingabestand', 'Früherer Fit']);
-    if (solutions.grouped) metadata.push(['Periodische Lösungen', 'Startwerte, Perioden und Zählerbereiche stehen in der Ergebnistabelle.']);
-    if (solutions.analyticallyExtended) metadata.push(['Analytische Wiederholungen', 'Weitere Wiederholungen übernehmen den Fehler der gleichwertigen Periodenfamilie.']);
+    if (solutions?.grouped) metadata.push(['Periodische Lösungen', 'Startwerte, Perioden und Zählerbereiche stehen in der Ergebnistabelle.']);
+    if (solutions?.analyticallyExtended) metadata.push(['Analytische Wiederholungen', 'Weitere Wiederholungen übernehmen den Fehler der gleichwertigen Periodenfamilie.']);
 
     const sections = [
         {title: 'ElliFit · Fit-Ergebnis', rows: metadata},
         {title: 'Schichtmodell · Einfallsmedium bis Substrat',
-            header: ['Schicht', 'Material', 'd (nm)', 'n', 'k'], rows: clipboardModelRows(model, parameters)},
-        {title: 'Fitparameter und Suchgrenzen',
+            header: ['Schicht', 'Material', 'd (nm)', 'n', 'k'], rows: clipboardModelRows(model, localFit?.parameters || parameters)},
+    ];
+    if (localFit) sections.push(localClipboardSection(localFit));
+    else sections.push({title: 'Fitparameter und Suchgrenzen',
             header: ['Fitparameter', 'Untergrenze', 'Obergrenze', 'Raster'],
             rows: parameters.map(p => [p.label, p.lower, p.upper, p.scale === 'log' ? 'logarithmisch' : 'linear'])},
-        {title: scope === 'all' ? 'Alle gefundenen Lösungen' : 'Ausgewählte Lösung', ...solutions},
-    ];
+        {title: scope === 'all' ? 'Alle gefundenen Lösungen' : 'Ausgewählte Lösung', ...solutions});
+    if (scope === 'all') sections.push(...localFits.map(localClipboardSection));
     const width = Math.max(...sections.map(section => section.header?.length || 2));
     const plain = sections.map(section => [
         [section.title], ...(section.header ? [section.header] : []), ...section.rows,
@@ -125,12 +139,12 @@ function buildResultClipboard(scope) {
             .map(value => '<td>' + esc(clipboardCell(value)) + '</td>').join('') + '</tr>').join('');
         return '<tbody>' + heading + header + rows + '</tbody>';
     }).join('') + '</table>';
-    return {plain, html, grouped: solutions.grouped};
+    return {plain, html, grouped: solutions?.grouped || false};
 }
 
-async function copyResult(scope) {
+async function copyResult(scope, localFit = null) {
     if (!scope || !state.result || state.busy) return;
-    const data = buildResultClipboard(scope);
+    const data = buildResultClipboard(scope, localFit);
     const copied = data.grouped ? 'Ergebnisse mit Periodengleichungen kopiert.' : 'Fit-Ergebnis kopiert.';
     if (navigator.clipboard?.write && typeof ClipboardItem === 'function') {
         try {
@@ -139,7 +153,7 @@ async function copyResult(scope) {
                 'text/html': new Blob([data.html], {type: 'text/html'}),
             })]);
             toast(copied, 'success');
-            return;
+            return true;
         } catch (_) {
             // Some browsers allow text clipboard writes only.
         }
@@ -148,7 +162,7 @@ async function copyResult(scope) {
         if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(data.plain);
             toast(copied, 'success');
-            return;
+            return true;
         }
     } catch (_) {
         // Keep the table available when the browser denies the Clipboard API.

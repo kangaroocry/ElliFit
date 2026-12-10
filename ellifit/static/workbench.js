@@ -247,6 +247,13 @@ function printReport() {
     const rows=[['Modell',s.model],['Messdaten',s.source+' · '+s.counts],['Einfallswinkel',s.angles],['Optik',numericText(r.model.wavelength_nm,'wavelength')+' nm · Δ '+(r.model.delta_convention==='reversed'?'360° − arg(ρ)':'arg(ρ)')],['Suchbereich',s.ranges.join(' · ')],['Fitkriterium und Wert der Auswahl',s.criterion+' · '+s.fit],['Auswahl',s.selection],['Parameter der Auswahl',s.parameters.join(' · ')],['Winkel-RMS der Auswahl',s.rms==null?'Unbestimmt':rmsText(s.rms)+'°'],['Lösungen im Suchbereich',int(s.total)],...(s.family?[['Periodengleichung',s.family]]:[])];
     $('printReport').innerHTML='<h1>ElliFit · Laborbericht</h1><p>'+esc(new Date(s.stamp).toLocaleString('de-DE'))+' · Version '+esc(UI_VERSION)+(state.resultStale?' · früherer Eingabestand':'')+'</p><h2>'+esc(s.finding)+'</h2><table>'+rows.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('')+'</table>'+
         (warnings.length?'<h2>Prüfhinweise</h2><p>'+esc(warnings.join(' · '))+'</p>':'');
+    for (const fit of localFitsForSelection()) {
+        const section = localClipboardSection(fit);
+        const toCell = value => esc(typeof value === 'number' ? fmt(value,8) : value);
+        $('printReport').insertAdjacentHTML('beforeend', '<h2>'+esc(section.title)+'</h2><table><thead><tr>'+
+            section.header.map(v => '<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+
+            section.rows.map(row => '<tr>'+row.map(v => '<td>'+toCell(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>');
+    }
     window.print();
 }
 

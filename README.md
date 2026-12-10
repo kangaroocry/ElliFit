@@ -1,8 +1,8 @@
-# ElliFit 1.7.0
+# ElliFit 1.8.0
 
-Lokales Programm zur monochromatischen Ellipsometrie: Schichtmodelle und Materialien speichern, Messungen auswählen und Schichtdicke, Brechungsindex oder Extinktionskoeffizient global fitten. Ein oder zwei Parameter können gleichzeitig frei sein. Die Browseroberfläche und der Python-Rechenkern laufen auf demselben Rechner.
+ElliFit wertet monochromatische Ellipsometrie auf dem eigenen Rechner aus. Die globale Suche bestimmt einen oder zwei freie Schichtparameter aus Δ und Ψ. Aus einer ausgewählten X/Y-Lösung lassen sich anschließend drei Parameter gemeinsam lokal fitten. Schichtmodelle, Materialien und Messauswahl sind in der Browseroberfläche zugänglich.
 
-**[ElliFit 1.7.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.7.0/ElliFit_1.7.0.zip)** · [Materialwerte und Schichtvorlagen](MATERIALIEN.md) · [Änderungen gegenüber 1.1](AENDERUNGEN_1.2.md) · [Prüfprotokoll](PRUEFPROTOKOLL.md)
+**[ElliFit 1.8.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.8.0/ElliFit_1.8.0.zip)** · [Materialwerte und Schichtvorlagen](MATERIALIEN.md) · [Änderungen gegenüber 1.1](AENDERUNGEN_1.2.md) · [Prüfprotokoll](PRUEFPROTOKOLL.md)
 
 ## Start unter Windows
 
@@ -48,6 +48,18 @@ Bei **Alle Lösungen** werden auch periodische Wiederholungen jenseits der erste
 **Zeitreihen und Serien.** Bei einer unklaren ersten Messspalte zeigt ElliFit die ersten Datenzeilen zur Zuordnung. Zeitwerte benötigen eine Zeiteinheit und den festen Einfallswinkel. Verschiedene Zeitpunkte bilden getrennte Messkontexte. Ein gemeinsamer Fit setzt über die gewählte Serie konstante Schichtparameter voraus. Im ausklappbaren Bereich für Messwerte und Residuen lassen sich unabhängige Fits je Zeitpunkt, Messort/Azimut oder Quelldatei starten und als CSV exportieren. Eine Datei-Auswertung übernimmt das Fitkriterium und die Behandlung der Wiederholungen vom angezeigten Fit. Einzelne Messkontexte verwenden ungewichtete Einzelmessungen. Jede ausgegebene Familie nennt ihre Werte und gegebenenfalls ihre Periode. Fehlgeschlagene Gruppen sind einzeln sichtbar und können erneut berechnet werden.
 
 **Zwei freie Parameter.** Unter Diagrammoptionen lassen sich im Konturplot die **Δ- und Ψ-Messlinien** einer ausgewählten Messgruppe einblenden. Die durchgezogene rote und die gestrichelte blaue Linie zeigen jeweils, wo das Modell einen der Messwinkel reproduziert. Unter Diagnosen vergleicht das **Parameterprofil** den Verlauf der tatsächlich minimierten Größe bei festgehaltenem und bei an jedem Stützpunkt neu optimiertem Partner. Mehrere Äste können das Profil bestimmen. Für die Auswertung von Messunsicherheiten gibt es eigene Verfahren.
+
+### Eine X/Y-Lösung mit einem dritten Parameter verfeinern
+
+1. Im Tab **Modellfit und Lösungen** den gewünschten Treffer wählen. Bei periodischen Lösungen die konkrete Wiederholung auswählen, zum Beispiel **2.3**.
+2. Unter der Lösungsliste **Mit drittem Parameter verfeinern …** öffnen. Z kann eine bisher feste Dicke, ein Brechungsindex oder ein Extinktionskoeffizient sein. Der Startwert stammt aus dem Modell des angezeigten Fits. Unter- und Obergrenze an das Vorwissen über die Probe anpassen.
+3. **X, Y und Z lokal fitten** startet eine begrenzte Trust-Region-Ausgleichsrechnung. X und Y bewegen sich innerhalb ihrer ursprünglichen Suchgrenzen, Z im eingegebenen Intervall. Messauswahl, Winkelkonvention, Behandlung von Wiederholungen und Fitkriterium stammen aus dem Ausgangsfit.
+
+Die Tabelle zeigt alle drei Werte und den Winkel-RMS vor und nach der Anpassung. Der aufklappbare Modellvergleich zeigt den X/Y-Start gestrichelt und den lokalen XYZ-Fit durchgezogen. Die Fehlerlandschaft im Hauptfenster gilt für den ursprünglichen X/Y-Schnitt bei festem Z. In anderen Bereichen des dreidimensionalen Parameterraums können weitere Lösungen liegen.
+
+Ein einzelner Einfallswinkel liefert bei einer Wellenlänge höchstens zwei unabhängige Messgrößen. Deshalb weist ElliFit bei drei freien Parametern schon vor dem Fit auf die Unterbestimmtheit hin. Auch bei mehreren Winkeln erscheinen Hinweise auf schwache Empfindlichkeit, starke Kopplung oder erreichte Parametergrenzen. Ein enger Z-Bereich drückt Vorwissen aus. Ein statistisches Unsicherheitsintervall würde zusätzlich Informationen über die Messstreuung voraussetzen.
+
+Lokale Fits heißen **L1**, **L2** usw. und lassen sich bei ihrer Ausgangslösung wieder öffnen. **Ergebnis kopieren** liefert die drei Werte samt Grenzen und Winkel-RMS als Tabelle. **Drei Fitwerte übernehmen** überträgt sie in die zugehörigen Schichten und lässt sich rückgängig machen. Die lokalen Ergebnisse gehören zum jeweiligen globalen Fit und Arbeitsblatt. Die Gesamtkopie, der CSV-Export für lokale Fits und der JSON-Fitbericht enthalten die berechneten Verfeinerungen. Der Laborbericht führt die Verfeinerungen der ausgewählten Ausgangslösung auf.
 
 **Nahe einer Polarisationsnullstelle.** In der optischen Diagnose stehen die Änderung von Δ und Ψ für +1 nm der gewählten Schicht, die gemessene Wiederholstreuung und der Beitrag der Winkeljustage bei vorhandener Kalibrierangabe. Zusätzlich berechnet ElliFit für den vollständigen Stapel den p-Reflexionsgrad am Messwinkel und das nächste gefundene innere Minimum im Winkelscan. Bei exakt verschwindender p- oder s-Amplitude ist Δ unbestimmt. Für Messwerte bei Ψ = 0° oder 90° verarbeitet die Stokes-Zielfunktion den auswertbaren Polarisationszustand. Ein Winkel-RMS mit unbestimmtem Δ wird als unbestimmt ausgewiesen. Der optische Scan und die lokale 1-nm-Änderung beschreiben Modellvorhersagen.
 
