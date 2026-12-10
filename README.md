@@ -1,10 +1,16 @@
-# ElliFit 1.6.1
+# ElliFit 1.7.0
 
 Lokale Auswertung monochromatischer Ellipsometrie mit globaler Suche nach Schichtdicke, Brechungsindex oder Extinktionskoeffizient. Ein oder zwei Parameter können gleichzeitig frei sein.
 
-**[ElliFit 1.6.1 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.6.1/ElliFit_1.6.1.zip)** · [Versionsseite](https://github.com/kangaroocry/ElliFit/releases/tag/v1.6.1)
+**[ElliFit 1.7.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.7.0/ElliFit_1.7.0.zip)** · [Versionsseite](https://github.com/kangaroocry/ElliFit/releases/tag/v1.7.0)
 
 Unter Windows das ZIP vollständig entpacken und **`Start_Windows.bat`** doppelklicken. Der Starter verwendet auch WinPython aus dem Benutzer-PATH.
+
+## Neu in 1.7.0
+
+**Neue Auswertung** öffnet einen weiteren Tab mit eigenen Messdaten, eigenem Schichtmodell und eigenen Ergebnissen. **Umbenennen** setzt den Namen des aktiven Tabs.
+
+Unter **Modellfit und Lösungen** lassen sich die ausgewählte Lösung oder alle Lösungen über **Kopieren …** in Excel oder ein Textdokument einfügen. Die Tabelle enthält die festen Modellparameter, Fitwerte, Suchgrenzen und den Winkel-RMS. In Quick-Infos und Diagnosen heißen Einzellösungen zum Beispiel **Lösung 1**. Periodische Wiederholungen tragen Nummern wie **1.1** und **1.2**.
 
 ## Neu in 1.6.1
 
@@ -22,10 +28,10 @@ Die eindimensionale Suche prüft Kandidaten beidseitig. Beim reproduzierten Flan
 
 107 automatisierte Tests bestanden. Im Chromium-Browser wurden unter anderem der Originalimport mit 16 434 Messungen, periodische und Mehrwinkelfits, die Serienauswertung, der Laborbericht und die schmale Ansicht geprüft. Getestete Plattform war Linux mit Python 3.12.
 
-- [Quellcode und ausführliche Anleitung](https://github.com/kangaroocry/ElliFit/tree/v1.6.1)
-- [Materialwerte und Schichtvorlagen](https://github.com/kangaroocry/ElliFit/blob/v1.6.1/MATERIALIEN.md)
-- [Änderungsübersicht](https://github.com/kangaroocry/ElliFit/blob/v1.6.1/AENDERUNGEN_1.2.md)
-- [Prüfprotokoll](https://github.com/kangaroocry/ElliFit/blob/v1.6.1/PRUEFPROTOKOLL.md)
+- [Quellcode und ausführliche Anleitung](https://github.com/kangaroocry/ElliFit/tree/v1.7.0)
+- [Materialwerte und Schichtvorlagen](https://github.com/kangaroocry/ElliFit/blob/v1.7.0/MATERIALIEN.md)
+- [Änderungsübersicht](https://github.com/kangaroocry/ElliFit/blob/v1.7.0/AENDERUNGEN_1.2.md)
+- [Prüfprotokoll](https://github.com/kangaroocry/ElliFit/blob/v1.7.0/PRUEFPROTOKOLL.md)
 
 ## Periodische Gleichungen in 1.4.3
 
