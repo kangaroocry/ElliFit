@@ -167,7 +167,10 @@ def parameter_uncertainty(obj, values, bootstrap=0):
     weighted_jac=np.vstack([np.linalg.cholesky(w).T@J[j*width:(j+1)*width] for j,w in enumerate(weights)])
     sj=np.linalg.svd(weighted_jac,compute_uv=False)
     # Even the three Stokes coordinates span only two tangent directions per angle.
-    rank=min(2 * len(obj.obs.geometry_angles), int(np.sum(sj>max(1e-13,sj[0]*1e-10))))
+    # Finite differences of optically identical films can acquire tiny spurious
+    # singular values. Use a numerical resolution appropriate to local multi-parameter fits.
+    rank_rtol = np.sqrt(np.finfo(float).eps) if len(values) >= 3 else 1e-10
+    rank=min(2 * len(obj.obs.geometry_angles), int(np.sum(sj>max(1e-13,sj[0]*rank_rtol))))
     weak = weak or rank < len(values)
     coupling=None;relation=None
     if len(values)==2:
@@ -185,14 +188,13 @@ def parameter_uncertainty(obj, values, bootstrap=0):
     if weak:
         result['note'] = 'Rangdefekt oder sehr starke Parameterkorrelation; keine verlässlichen lokalen Fehlerbalken.'
         return result
-    if len(values) == 3:
-        # Correlations of the local inverse information include the third free
-        # direction. They also work without an estimate of measurement scatter.
-        inverse = np.linalg.solve(information, np.eye(3))
+    if len(values) >= 3:
+        # Pairwise correlations include all other free directions in the fit.
+        inverse = np.linalg.solve(information, np.eye(len(values)))
         deviations = np.sqrt(np.diag(inverse))
         corr = np.clip(inverse / np.outer(deviations, deviations), -1, 1)
         pairs = [dict(paths=[obj.paths[i], obj.paths[j]], correlation=float(corr[i, j]))
-                 for i in range(3) for j in range(i) if abs(corr[i, j]) > .995]
+                 for i in range(len(values)) for j in range(i) if abs(corr[i, j]) > .995]
         result.update(coupled_pairs=pairs, strongly_correlated=bool(pairs))
     operator = np.diag(scales) @ np.linalg.solve(information, jtw)
     Cstat = None

@@ -2,24 +2,35 @@
 .local-fit-tools {display:grid;justify-items:start;gap:7px;margin:12px 0}
 .local-fit-history {display:flex;flex-wrap:wrap;gap:5px}
 .local-fit-history:empty {display:none}
-#localFitDialog {box-sizing:border-box;width:min(680px,calc(100% - 24px));max-height:90vh;overflow:auto;padding:clamp(14px,3vw,26px);color:var(--ink)}
+#localFitDialog {--dialog-pad:clamp(14px,3vw,26px);box-sizing:border-box;width:820px;max-width:calc(100% - 24px);max-height:90vh;overflow:auto;padding:0 var(--dialog-pad) var(--dialog-pad);color:var(--ink)}
 #localFitDialog h2 {margin:0;font-size:21px}
-#localFitDialog .heading {position:sticky;top:0;z-index:3;align-items:start;flex-wrap:nowrap;background:white;padding-block:4px}
+#localFitDialog .heading {position:sticky;top:0;z-index:3;align-items:center;flex-wrap:nowrap;background:white;margin:0 calc(0px - var(--dialog-pad));padding:12px var(--dialog-pad) 8px;border-bottom:1px solid var(--rule)}
 #localFitDialog .caption {margin:8px 0 12px;color:var(--ink-muted);line-height:1.45}
 #localFitFields {margin:0;padding:0;border:0;min-width:0}
 #localFitFields:disabled {opacity:.65}
-#localFitFields select {width:100%;margin-bottom:10px}
-.local-range {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
-.local-range label {margin:0}
-.local-range output {display:block;padding:7px 0;font:15px var(--mono);color:var(--ink)}
-.local-range input {width:100%}
+#localFitFields legend {font-weight:650;margin-bottom:6px;padding:0}
+#localParameters {display:grid;gap:6px;margin-bottom:7px}
+.local-parameter {display:grid;grid-template-columns:minmax(150px,2fr) repeat(3,minmax(75px,1fr)) auto;gap:7px;align-items:end;border:1px solid var(--rule);border-radius:6px;padding:8px;background:#f6f9f8}
+.local-parameter label {min-width:0;margin:0;font-size:13px;color:var(--ink-muted)}
+.local-parameter select,.local-parameter input {width:100%;margin:2px 0 0}
+.local-parameter .local-remove {padding:4px 8px;align-self:end}
+#localFitFields .check {margin:10px 0}
+#localFitDialog .local-stability-summary {border-left:3px solid var(--action);padding:6px 10px;background:#edf5f4;color:var(--ink)}
+#localStabilityReport .local-runs {margin:10px 0}
+.local-runs-scroll {max-width:100%;overflow-x:auto}
+.local-runs-scroll table {width:100%;table-layout:auto;font-variant-numeric:tabular-nums}
+.local-runs-scroll th,.local-runs-scroll td {text-align:right;padding:5px 8px;white-space:nowrap;position:static}
+.local-runs-scroll td:nth-child(2) {text-align:left}
+.local-picked {background:#e5f1ee}
+#localFitTable .local-varies {background:#fff0c8;color:#684500;font-weight:650}
 #localFitResult {margin-top:17px;border-top:1px solid var(--rule)}
 #localFitResult h3 {margin:14px 0 8px;font-size:17px;scroll-margin-block:4rem}
-#localFitTable table {width:100%;table-layout:fixed}
-#localFitTable th,#localFitTable td {text-align:right;padding:6px;vertical-align:middle}
+#localFitTable {overflow-x:auto}
+#localFitTable table {width:100%;table-layout:auto;font-variant-numeric:tabular-nums}
+#localFitTable th,#localFitTable td {text-align:right;padding:6px;vertical-align:middle;white-space:normal}
 #localFitTable th {position:static;color:var(--ink)}
 #localFitTable tbody th {background:transparent}
-#localFitTable th:first-child {text-align:left;width:44%;white-space:normal;overflow-wrap:anywhere}
+#localFitTable th:first-child {text-align:left;white-space:normal;overflow-wrap:anywhere}
 #localFitTable th small {display:block;font-weight:400;color:var(--ink-muted)}
 #localFitTable .local-rms {font-weight:650;background:#edf5f4}
 #localFitDialog .local-warning,#localFitDialog .local-error {color:#62420a;background:#fff3d4;border-left:3px solid #d69a27;padding:8px 12px;line-height:1.45;font-size:14px}
@@ -29,14 +40,26 @@
 #localFitResult .actions button {flex:0 1 auto;font-size:14px}
 #localFitDialog .local-error {color:#7b2922;background:#fbece9;border-color:#c9584a}
 #localFitStatus {color:var(--ink-muted);line-height:1.4}
+.local-progress {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #localCurves {margin:10px 0}
 #localComparisonPlot {height:clamp(240px,36vh,340px)}
 #localSliceNote {margin:0 0 6px}
-@media(max-width:440px) {
- .local-range {grid-template-columns:repeat(2,minmax(0,1fr))}
- .local-range>div {grid-column:1/-1;display:flex;gap:10px;align-items:center}
- .local-range output {padding:0}
+@media(max-width:650px) {
+ .local-parameter {grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+ .local-parameter .local-choice {grid-column:1/4;grid-row:1}
+ .local-parameter .local-remove {grid-column:4;grid-row:1}
  #localFitDialog .actions {flex-wrap:wrap}
+ #localFitTable th,#localFitTable td {font-size:13px;padding:4px}
+}
+@media(max-width:500px) {
+ #localFitTable thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #localFitTable tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--rule);padding:6px 0}
+ #localFitTable tbody,#localFitTable table {display:block}
+ #localFitTable th:first-child {grid-column:1/-1}
+ #localFitTable th small {display:inline;margin-left:6px}
+ #localFitTable td,#localFitTable th {border:0;text-align:left}
+ #localFitTable td[data-label]::before {content:attr(data-label);display:block;font:12px var(--sans, sans-serif);color:var(--ink-muted)}
+ #localFitTable td:empty {display:none}
 }
 :root { --ink:#18373d; --ink-muted:#445f64; --rule:#cedbd9; --action:#076569; }
 body { color:var(--ink); background:#f4f7f6; font-family:Inter,"Segoe UI",Arial,sans-serif; font-size:15px; }

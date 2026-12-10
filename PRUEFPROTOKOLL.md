@@ -1,6 +1,15 @@
-# Prüfprotokoll – ElliFit 1.8.0
+# Prüfprotokoll – ElliFit 1.9.0
 
-Stand 10. Dezember 2026. Numerik, API und Browseroberfläche wurden unter Linux geprüft. Die Windows-Ausführung steht aus.
+Stand 10. Dezember 2026. Numerik, API, Starter und Browseroberfläche wurden unter Linux geprüft. Die Windows-Ausführung steht aus.
+
+## Prüfung von 1.9.0
+
+130 automatisierte Tests bestanden. Ein optionaler Importtest mit den früheren privaten Originaldateien wurde übersprungen. Die zehn JavaScript-Dateien bestanden die Syntaxprüfung.
+
+- Zwei simulierte absorbierende Filme bei 632,8 nm wurden über acht Winkel von 43° bis 82° gefittet. Alle 13 Starts fanden die sechs vorgegebenen Werte wieder. Die Parameter des oberen Films waren 86 nm, n = 1,67 und k = 0,025. Beim unteren Film waren es 159 nm, n = 2,24 und k = 0,060. Der Winkel-RMS lag unter 0,000001°. Die lokale Empfindlichkeit hatte Rang sechs. Auch mit ein, zwei und drei Zusatzparametern wurden die jeweils freigegebenen Werte wiedergefunden.
+- Bei zwei optisch identischen Nachbarschichten wurden die beiden Dicken sowie n und k des Substrats variiert. Alle neun Starts reproduzierten die Gesamtdicke von 100 nm mit praktisch gleichem Winkel-RMS. Die Einzeldicken wanderten gegenläufig. ElliFit markierte beide Dicken und ermittelte Rang drei bei vier freien Parametern. Im Browser lagen die Einzeldicken je nach Start bei rund 21,4 bis 23,0 nm und 77,0 bis 78,6 nm. Die ebenfalls passenden Simulationswerte von 40 und 60 nm liegen außerhalb dieser beobachteten Spannweiten.
+- Weitere Regressionen betreffen die optische Schrittweite bei hoher Interferenzordnung, die physikalische Nullgrenze für k, eine bindende Grenze am sechsten Parameter, eingeschränkte oder ausgeschaltete Startwertprüfungen, fehlgeschlagene Läufe, unbestimmten Winkel-RMS, verschiedene Ziele bei Gewichtung und Stokes-Fits sowie unterbestimmte und gerade bestimmte Winkelgeometrien. Die frühere Einparameter-Erweiterung über die API wurde ebenfalls geprüft.
+- In Chromium wurden bis zu vier Zusatzparameter über die Oberfläche gewählt, verschoben durch Entfernen und erneutes Hinzufügen, gestartet, abgebrochen und erneut gefittet. Geprüft wurden die Änderung von Startwerten, Duplikatschutz, Starttabelle, Kurvenvergleich, CSV und JSON, Zwischenablage, Laborbericht, Modellübernahme mit Rückgängig und eine Ansicht mit 390 Pixeln Breite. Die globale X/Y-Fehlerlandschaft blieb bei lokalen Rechnungen erhalten. Separate Arbeitsblätter und die Auswahl konkreter Periodenwiederholungen wurden erneut geprüft.
 
 ## Prüfung von 1.8.0
 

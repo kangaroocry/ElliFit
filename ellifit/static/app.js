@@ -1,5 +1,5 @@
 'use strict';
-const UI_VERSION='1.8.0';
+const UI_VERSION='1.9.0';
 const worksheetId = new URLSearchParams(location.search).get('workspace');
 const $=id=>document.getElementById(id);
 const clone=x=>JSON.parse(JSON.stringify(x));

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import hashlib
+import logging
 import os
 import re
 import threading
@@ -13,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import plotly
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from typing import Literal
@@ -550,15 +552,65 @@ class TrialInput(BaseModel):
     name:str=Field(default='',max_length=120)
 
 
-@app.post('/api/jobs/{key}/local-fit')
-def local_fit(key: str, body: LocalFitInput):
+def completed_local_source(key):
     job = job_by_id(key)
     if job['status'] != 'completed':
         raise HTTPException(409, 'Zuerst die globale Suche abschließen.')
+    return job
+
+
+@app.post('/api/jobs/{key}/local-fit')
+def local_fit(key: str, body: LocalFitInput):
+    job = completed_local_source(key)
     try:
         return refine_solution(job['request'], job['result']['solutions'], body, job.get('cancel'))
     except Cancelled:
         raise HTTPException(409, 'Die Auswertung wurde geschlossen.')
+
+
+@app.post('/api/jobs/{key}/local-fit/stream')
+async def local_fit_progress(key: str, body: LocalFitInput):
+    job = completed_local_source(key)
+    closed = threading.Event()
+    parent = job.get('cancel')
+
+    class Cancellation:
+        def is_set(self):
+            return closed.is_set() or (parent is not None and parent.is_set())
+
+    async def events():
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+
+        def send(message):
+            if not closed.is_set():
+                loop.call_soon_threadsafe(queue.put_nowait, message)
+
+        def compute():
+            try:
+                fit = refine_solution(job['request'], job['result']['solutions'], body, Cancellation(),
+                                      lambda n, total: send(dict(step=n, total=total)))
+                send(dict(result=fit))
+            except Cancelled:
+                send(dict(error='Der lokale Fit wurde abgebrochen.'))
+            except ValueError as exc:
+                send(dict(error=str(exc)))
+            except Exception:
+                logging.exception('Lokaler Fit fehlgeschlagen')
+                send(dict(error='Der lokale Fit ist fehlgeschlagen. Details stehen im Serverprotokoll.'))
+
+        future = POOL.submit(compute)
+        try:
+            while True:
+                event = await queue.get()
+                yield json.dumps(event, allow_nan=False, separators=(',', ':')) + '\n'
+                if 'step' not in event:
+                    break
+        finally:
+            closed.set()
+            future.cancel()
+
+    return StreamingResponse(events(), media_type='application/x-ndjson')
 
 
 @app.post('/api/jobs/{key}/trial')

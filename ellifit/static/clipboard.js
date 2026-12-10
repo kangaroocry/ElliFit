@@ -87,13 +87,19 @@ function clipboardSolutions(scope) {
 }
 
 function localClipboardSection(fit) {
+    const s = fit.stability;
     return {
         title: localFitName(fit),
-        header: ['Parameter', 'Startwert', 'Lokaler Fitwert', 'Untergrenze', 'Obergrenze'],
+        header: ['Parameter', 'Wert im X/Y-Fit', 'Startwert', 'Lokaler Fitwert', 'Untergrenze', 'Obergrenze',
+            'Kleinster Fitwert bei ähnlichem RMS', 'Größter Fitwert bei ähnlichem RMS'],
         rows: [
-            ...fit.parameters.map((p, i) => [['X', 'Y', 'Z'][i]+' · '+p.label, fit.start_values[i], fit.values[i], p.lower, p.upper]),
-            ['Winkel-RMS (°)', fit.start_rmse_deg ?? 'Unbestimmt', fit.rmse_deg ?? 'Unbestimmt', '', ''],
-            ...fit.warnings.map(w => ['Hinweis', w, '', '', '']),
+            ...fit.parameters.map((p, i) => [localRole(i)+' · '+p.label, fit.source_values[i], fit.start_values[i],
+                fit.values[i], p.lower, p.upper, s.spans[i]?.lower ?? '', s.spans[i]?.upper ?? '']),
+            ['Winkel-RMS (°)', fit.source_rmse_deg ?? 'Unbestimmt', fit.start_rmse_deg ?? 'Unbestimmt', fit.rmse_deg ?? 'Unbestimmt'],
+            ['Lokaler Rang', fit.sensitivity_rank+' von '+fit.parameters.length],
+            ['Startwertprüfung', localStabilityText(fit)],
+            ...(s.enabled ? [['Gewählter Start Nr.', s.winner], ['RMS-Toleranz (°)', s.tolerance_deg]] : []),
+            ...fit.warnings.map(w => ['Hinweis', w]),
         ],
     };
 }
