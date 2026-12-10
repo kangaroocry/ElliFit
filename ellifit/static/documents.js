@@ -60,20 +60,37 @@ function normalizedFilename(value){
  if(name.length>180||name.startsWith('.')||/[<>:"/\\|?*\x00-\x1f]/.test(name)||/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name))return null;
  return name;
 }
+const libraryDirectories = {model: null, material: null};
+
+function showLibraryDirectory(kind, directory) {
+ const key=kind+'File';
+ if(libraryDirectories[kind]&&libraryDirectories[kind]!==directory&&state[key]){
+  state[kind+'Origin']=state[key];
+  state[key]=null;
+ }
+ libraryDirectories[kind]=directory;
+ $(kind==='model'?'modelFolder':'materialFolder').value=directory;
+ renderFileState(kind);
+}
+
 async function writeDocument(kind,filename,overwrite=false){
  if(documentWrites.has(kind))return false;
  documentWrites.add(kind);renderFileState(kind);
  try{
- const payload=clone(state[kind]),url=kind==='model'?'/api/models':'/api/materials';
+ const body={[kind]:clone(state[kind]),filename,overwrite,folder:libraryDirectories[kind]};
+ const url=kind==='model'?'/api/models':'/api/materials';
  let result;
- try{result=await api(url,{method:'POST',body:{[kind]:payload,filename,overwrite}});}
+ try{result=await api(url,{method:'POST',body});}
  catch(e){
-  if(e.status!==409)throw e;
+  if(e.status!==409||!e.detail?.filename)throw e;
   const target=e.detail.filename;
   if(!confirm(`Die Datei „${target}“ existiert bereits.\n\nMit diesem ${fileLabels[kind]} überschreiben?`))return false;
-  result=await api(url,{method:'POST',body:{[kind]:payload,filename:target,overwrite:true}});
+  result=await api(url,{method:'POST',body:{...body,filename:target,overwrite:true}});
  }
- state[kind+'File']=result.filename;state[kind+'Origin']='';state[kind+'Baseline']=documentFingerprint(payload);
+ const sameDirectory=body.folder===libraryDirectories[kind];
+ state[kind+'File']=sameDirectory?result.filename:null;
+ state[kind+'Origin']=sameDirectory?'':result.filename;
+ state[kind+'Baseline']=documentFingerprint(body[kind]);
  let refreshError=null;
  try{await (kind==='model'?refreshModels():refreshMaterials());}
  catch(e){refreshError=e;}
@@ -143,6 +160,10 @@ async function chooseLibraryMaterial(file){
  catch(e){toast(e.message,'critical');}
 }
 function bindDocuments(){
+ window.addEventListener('storage',event=>{
+  if(event.key==='ellifit-model-folder')refreshModels().then(refreshRecipes).catch(error=>toast(error.message,'warning'));
+  if(event.key==='ellifit-material-folder')refreshMaterials().catch(error=>toast(error.message,'warning'));
+ });
  state.modelBaseline=documentFingerprint(state.model);
  document.addEventListener('input',e=>{const kind=inputDocument(e.target);if(kind){documentInputs[kind].add(e.target);renderFileState(kind);}});
  document.addEventListener('change',e=>{

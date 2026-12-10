@@ -1,6 +1,12 @@
 # ElliFit – umgesetzte Änderungen
 
-Stand 20. November 2026 · Quellstand 1.6.1.
+Stand 10. Dezember 2026 · Quellstand 1.7.0.
+
+## Änderungen in 1.7.0
+
+- Mehrere benennbare Auswertungen lassen sich im selben Fenster offen halten. Daten, Modell, Verlauf und Ergebnisse gehören zum jeweiligen Tab.
+- Einzellösungen heißen zum Beispiel **Lösung 1**, auch in Quick-Infos, Talprofilen und Diagnosen. Periodische Wiederholungen werden als **Lösung 1.2** usw. bezeichnet.
+- **Kopieren …** schreibt die ausgewählte Lösung oder alle gefundenen Lösungen als Excel-taugliche Tabelle in die Zwischenablage. Schichtmodell, Fitwerte, Suchgrenzen und Winkel-RMS gehören zur Tabelle.
 
 ## Änderungen in 1.6.1
 

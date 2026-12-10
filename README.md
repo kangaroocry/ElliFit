@@ -1,8 +1,8 @@
-# ElliFit 1.6.1
+# ElliFit 1.7.0
 
 Lokales Programm zur monochromatischen Ellipsometrie: Schichtmodelle und Materialien speichern, Messungen auswählen und Schichtdicke, Brechungsindex oder Extinktionskoeffizient global fitten. Ein oder zwei Parameter können gleichzeitig frei sein. Die Browseroberfläche und der Python-Rechenkern laufen auf demselben Rechner.
 
-**[ElliFit 1.6.1 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.6.1/ElliFit_1.6.1.zip)** · [Materialwerte und Schichtvorlagen](MATERIALIEN.md) · [Änderungen gegenüber 1.1](AENDERUNGEN_1.2.md) · [Prüfprotokoll](PRUEFPROTOKOLL.md)
+**[ElliFit 1.7.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.7.0/ElliFit_1.7.0.zip)** · [Materialwerte und Schichtvorlagen](MATERIALIEN.md) · [Änderungen gegenüber 1.1](AENDERUNGEN_1.2.md) · [Prüfprotokoll](PRUEFPROTOKOLL.md)
 
 ## Start unter Windows
 
@@ -38,6 +38,12 @@ Unter Linux/macOS `sh start.sh`; alternativ eine virtuelle Umgebung anlegen, `pi
 2. Für wiederkehrende Messungen eine **Auswertevorlage** speichern oder wählen. Sie enthält Schichtmodell, freie Parameter, Suchgrenzen, Fitkriterium und Unsicherheitseinstellungen. Die Messauswahl bleibt beim Laden erhalten. Eigene Vorlagen liegen im Ordner `recipes` oder im über `ELLIFIT_RECIPES` gesetzten Verzeichnis. Eine Sitzung speichert zusätzlich die Messungen und ihre Auswahl.
 3. **Fit starten** wechselt nach der Berechnung zu **Modellfit und Lösungen**. Oben steht der Befund der globalen Suche mit Datensatz und Fitstatus. Bei einer periodischen Familie stehen Anzahl und Gleichung im Vordergrund. Die aufgeklappten Wiederholungen heißen zum Beispiel 2.1 und 2.2. Nach geänderten Eingaben ist der frühere Fit entsprechend gekennzeichnet. Ein Klick auf eine Familie, eine Wiederholung oder eine Probelösung aktualisiert die Diagramme. Im gleichen Tab lässt sich unter dem Befund eine neue Messdatei öffnen oder ablegen. Nach erfolgreichem Import wechselt ElliFit zu **Messdaten und Schichtmodell**.
 4. Mit **Fit zum Vergleich merken** die aktuell dargestellte Auswahl für einen zweiten Fit festhalten. Die Vergleichstabelle nennt Datensatz, Modell, freie Parameter, Kriterium und Periodenfamilie. Der Vergleich bleibt bis zum Schließen der Seite oder bis zum Ersetzen des gemerkten Fits erhalten. **Laborbericht drucken** gibt den dargestellten Stand einschließlich Messwinkeln, ausgewählter Lösung, Fitgüte und Warnungen aus. Im Druckdialog lässt er sich als PDF speichern.
+
+**Mehrere Auswertungen.** Mit **Neue Auswertung** öffnet sich ein weiterer Tab. Jeder Tab hat eigene Messdaten, ein eigenes Schichtmodell sowie eigene Suchgrenzen, Ergebnisse und Ansichten. **Umbenennen** setzt den Namen des aktiven Tabs. ElliFit arbeitet angeforderte Fits nacheinander ab, während du zwischen den Tabs wechseln kannst. Die Tabs gelten für die geöffnete Browser-Sitzung. Über **Sitzung speichern** kannst du Modell, Messungen und Einstellungen eines Tabs als Datei behalten. Die Datei-Bibliotheken für Modelle, Materialien und Vorlagen werden gemeinsam genutzt.
+
+**In Excel oder ein Textdokument kopieren.** Unter **Modellfit und Lösungen** wählst du bei **Kopieren …** entweder **Ausgewählte Lösung** oder **Alle Lösungen**. Mit Strg+V fügst du eine Tabelle mit den festen Schichtwerten, den freien Parametern, ihren Suchgrenzen, den Fitwerten und dem Winkel-RMS ein. Die Tabelle gehört zum angezeigten Fit und enthält Messauswahl und Wellenlänge. Der Text verwendet Tabulatoren als Spaltentrenner und Dezimalkommas.
+
+Bei **Alle Lösungen** werden auch periodische Wiederholungen jenseits der ersten 200 aufgelistet. Analytisch ergänzte Wiederholungen erhalten den Fehlerwert ihrer gleichwertigen Periodenfamilie. Bei mehr als 20 000 Lösungen geben Startwert, Periode, Zählerbereich und Gesamtzahl die periodischen Familien kompakt wieder.
 
 **Zeitreihen und Serien.** Bei einer unklaren ersten Messspalte zeigt ElliFit die ersten Datenzeilen zur Zuordnung. Zeitwerte benötigen eine Zeiteinheit und den festen Einfallswinkel. Verschiedene Zeitpunkte bilden getrennte Messkontexte. Ein gemeinsamer Fit setzt über die gewählte Serie konstante Schichtparameter voraus. Im ausklappbaren Bereich für Messwerte und Residuen lassen sich unabhängige Fits je Zeitpunkt, Messort/Azimut oder Quelldatei starten und als CSV exportieren. Eine Datei-Auswertung übernimmt das Fitkriterium und die Behandlung der Wiederholungen vom angezeigten Fit. Einzelne Messkontexte verwenden ungewichtete Einzelmessungen. Jede ausgegebene Familie nennt ihre Werte und gegebenenfalls ihre Periode. Fehlgeschlagene Gruppen sind einzeln sichtbar und können erneut berechnet werden.
 

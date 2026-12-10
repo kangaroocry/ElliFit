@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light;
+  font: 14px Inter, "Segoe UI", Arial, sans-serif;
+  color: #18373d;
+  background: #f4f7f6;
+}
+* { box-sizing: border-box }
+body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) }
+button, input { font: inherit; color: inherit }
+button { cursor: pointer; background: white; border: 1px solid #cbd9d7; border-radius: 5px; padding: 6px 10px }
+button:hover { background: #edf5f4 }
+button:focus-visible, input:focus-visible { outline: 2px solid #076569; outline-offset: -2px }
+.workspace-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 4px clamp(8px, 2.6vw, 42px);
+  border-bottom: 1px solid #cbd9d7;
+  background: #e7efee;
+}
+.worksheet-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: thin }
+.worksheet-tab { display: flex; flex: 0 0 auto; align-items: stretch; min-width: 0; border-radius: 5px }
+.worksheet-tab button { border-color: transparent; background: transparent }
+.worksheet-tab button:hover { background: #dceae8 }
+.worksheet-tab[data-active] { background: white; box-shadow: inset 0 -2px #076569 }
+.worksheet-tab [role="tab"] { max-width: min(38vw, 235px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.close-worksheet { padding-inline: 8px }
+.workspace-actions { display: flex; align-items: center; gap: 4px }
+.workspace-actions button { white-space: nowrap }
+#worksheets { position: relative; min-height: 0 }
+.worksheet-panel { position: absolute; inset: 0 }
+.worksheet-panel[aria-hidden="true"] { visibility: hidden }
+.worksheet-panel iframe { display: block; width: 100%; height: 100%; border: 0 }
+dialog { max-width: min(440px, 94vw); border: 1px solid #cbd9d7; border-radius: 8px; padding: 18px }
+dialog::backdrop { background: #173a444b }
+dialog form { display: grid; gap: 10px }
+dialog input { width: 100%; min-width: 0; border: 1px solid #cbd9d7; border-radius: 4px; padding: 7px }
+dialog .workspace-actions { justify-content: flex-end }
+@media (max-width: 480px) {
+  #newWorksheet span { display: none }
+  .workspace-bar { gap: 4px }
+  .worksheet-tab [role="tab"] { max-width: 43vw }
+}

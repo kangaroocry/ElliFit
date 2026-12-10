@@ -93,49 +93,38 @@ def test_session_normalizes_legacy_defaults_and_preserves_explicit_convention():
 
 
 def test_browser_assets_are_versioned_and_never_heuristically_cached():
-    client=TestClient(server.app)
-    page=client.get('/')
-    assets=[html.unescape(path) for path in re.findall(r'(?:src|href)="([^"]+)"',page.text) if path.startswith(('/static/','/plotly.js'))]
-    assert len(assets)==10
-    assert all('?v=' in path for path in assets)
-    assert all('&build=' in path for path in assets if path.startswith('/static/'))
-    for path in ['/', '/api/info', *assets]:
-        response=client.get(path)
-        assert response.status_code==200
-        assert response.headers['cache-control']=='no-store'
-        assert response.headers['x-ellifit-version']==__version__
+    client = TestClient(server.app)
+    for route, count in [('/', 2), ('/auswertung', len(server.WORKSHEET_ASSETS) + 1)]:
+        page = client.get(route)
+        assets = [html.unescape(path) for path in re.findall(r'(?:src|href)="([^"]+)"', page.text)
+                  if path.startswith(('/static/', '/plotly.js'))]
+        assert len(assets) == count
+        assert all('?v=' in path for path in assets)
+        assert all('&build=' in path for path in assets if path.startswith('/static/'))
+        for path in [route, '/api/info', *assets]:
+            response = client.get(path)
+            assert response.status_code == 200
+            assert response.headers['cache-control'] == 'no-store'
+            assert response.headers['x-ellifit-version'] == __version__
 
 
-def test_asset_addresses_change_when_contents_change_without_version_bump(tmp_path,monkeypatch):
-    for name in ['index.html','app.js','documents.js','workspace.js','interactions.js','objective.js','measurements.js','style.css','workbench.js','workbench.css']:
-        shutil.copy2(server.STATIC/name,tmp_path/name)
-    monkeypatch.setattr(server,'STATIC',tmp_path)
-    client=TestClient(server.app)
-    def bundle():return re.search(r'/static/app\.js\?v=[^" ]+',client.get('/').text).group()
-    first=bundle()
-    app=tmp_path/'app.js'
-    app.write_text(app.read_text()+'\n// changed asset\n')
-    second=bundle()
-    css=tmp_path/'style.css'
-    css.write_text(css.read_text()+'\n/* changed style */\n')
-    third=bundle()
-    documents=tmp_path/'documents.js'
-    documents.write_text(documents.read_text()+'\n// changed document controls\n')
-    fourth=bundle()
-    workspace=tmp_path/'workspace.js'
-    workspace.write_text(workspace.read_text()+'\n// changed plot controls\n')
-    fifth=bundle()
-    interactions=tmp_path/'interactions.js'
-    interactions.write_text(interactions.read_text()+'\n// changed editor controls\n')
-    sixth=bundle()
-    objective=tmp_path/'objective.js'
-    objective.write_text(objective.read_text()+'\n// changed objective display\n')
-    seventh=bundle()
-    measurements=tmp_path/'measurements.js'
-    measurements.write_text(measurements.read_text()+'\n// changed measurement controls\n')
-    hashes={first,second,third,fourth,fifth,sixth,seventh,bundle()}
-    for asset in ('workbench.js','workbench.css'):
-        path=tmp_path/asset
-        path.write_text(path.read_text()+'\n/* Update */')
-        hashes.add(bundle())
-    assert len(hashes)==10
+def test_asset_addresses_change_when_contents_change_without_version_bump(tmp_path, monkeypatch):
+    layouts = [
+        ('/', 'tabs.html', ('tabs.js', 'tabs.css')),
+        ('/auswertung', 'index.html', server.WORKSHEET_ASSETS),
+    ]
+    for _, template, assets in layouts:
+        for name in (template, *assets):
+            shutil.copy2(server.STATIC / name, tmp_path / name)
+    monkeypatch.setattr(server, 'STATIC', tmp_path)
+    client = TestClient(server.app)
+    for route, _, assets in layouts:
+        def bundle():
+            return re.search(r'/static/' + re.escape(assets[0]) + r'\?v=[^" ]+', client.get(route).text).group()
+
+        hashes = {bundle()}
+        for name in assets:
+            path = tmp_path / name
+            path.write_text(path.read_text(encoding='utf-8') + '\n/* changed asset */\n', encoding='utf-8')
+            hashes.add(bundle())
+        assert len(hashes) == len(assets) + 1

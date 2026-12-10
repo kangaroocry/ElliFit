@@ -55,7 +55,7 @@ function metricTrialTrace(ax,ay,surface=false,profile=false){
 async function objectiveErrorPlot(ensureSelected=false){
  const r=state.result,s=displaySurface(),two=r.parameters.length===2,surface=two&&$('surfaceView').value==='surface',l=baseLayout(),markers=metricMarkers(),ax=surfaceAxis(0),limits=objectiveLimits();
  $('surfaceView').hidden=!two;if($('errorPlot').querySelector('.placeholder'))$('errorPlot').replaceChildren();
- const hover=markers.map(m=>[m.family,m.alias,`Familie ${m.rank} · ${parameterHover(m.values)}<br>${metricHover(m.q,m.rms)}`]),colors=markers.map(m=>rmsColor(m.rms)),display=q=>{const v=fitValue(q);return v==null?null:state.view.logY?Math.max(v,1e-12):v;};
+ const hover=markers.map(m=>[m.family,m.alias,`${m.name} · ${parameterHover(m.values)}<br>${metricHover(m.q,m.rms)}`]),colors=markers.map(m=>rmsColor(m.rms)),display=q=>{const v=fitValue(q);return v==null?null:state.view.logY?Math.max(v,1e-12):v;};
  let traces,ay;
  if(!two){
   const y=s.q.map(display),ym=markers.map(m=>display(m.q));ay=axisSpec(y,fitAxisLabel(),state.view.logY);l.xaxis=ax.axis;l.yaxis=ay.axis;
@@ -95,7 +95,7 @@ function objectiveProfilePlot(){
  l.xaxis=ax.axis;l.yaxis={...l.yaxis,type:'log',title:{text:fitAxisLabel()}};
  const minima=points.filter(p=>p.minimum_family!=null),hover=p=>parameterHover(p.values)+'<br>'+metricHover(p.q,p.rmse_deg);
  const traces=[{x:ax.values,y:points.map(p=>numerical(p.q)),mode:'lines+markers',line:{color:'#245e69',width:1.5},marker:{size:3,color:'#759ca4'},customdata:points.map(hover),hovertemplate:'%{customdata}<extra>Minimiertes Talprofil</extra>'},
-  {x:minima.map(p=>ax.map(p.values[col])),y:minima.map(p=>numerical(p.q)),mode:'markers',text:minima.map(p=>String(p.minimum_family)),marker:{size:10,color:minima.map(p=>rmsColor(p.rmse_deg)),line:{color:'#284d57',width:1}},customdata:minima.map(p=>[p.minimum_family-1,p.minimum_alias,hover(p)]),hovertemplate:'%{customdata[2]}<extra>Bestätigtes Fitminimum</extra>'},...metricTrialTrace(ax,null,false,true)];
+  {x:minima.map(p=>ax.map(p.values[col])),y:minima.map(p=>numerical(p.q)),mode:'markers',text:minima.map(p=>String(p.minimum_family)),marker:{size:10,color:minima.map(p=>rmsColor(p.rmse_deg)),line:{color:'#284d57',width:1}},customdata:minima.map(p=>[p.minimum_family-1,p.minimum_alias,solutionName(r.solutions[p.minimum_family-1],p.minimum_alias)+'<br>'+hover(p)]),hovertemplate:'%{customdata[2]}<extra>Bestätigtes Fitminimum</extra>'},...metricTrialTrace(ax,null,false,true)];
  $('profileCaption').textContent=`Talprofil der tatsächlich minimierten Größe: ${fitMetric().label}. Gewichtung, Kurve und nummerierte Minima stimmen überein. Der Winkel-RMS in Hovers und Punktfarben ist eine getrennte absolute Winkelabweichung. ${profile.note}`;
  return renderWorkspacePlot('profilePlot',traces,l,{mode:'fit-profile',axes:{xaxis:ax,yaxis:axisSpec([1e-12,100],fitAxisLabel(),true)},labels:minima.map(p=>({x:ax.map(p.values[col]),y:numerical(p.q),label:String(p.minimum_family),rank:p.minimum_family,target:{family:p.minimum_family-1,alias:p.minimum_alias},active:!state.activeTrial&&p.minimum_family-1===state.active&&p.minimum_alias===state.activeAlias}))}).then(()=>{const el=$('profilePlot');if(!el._elliProfileClick){el.on('plotly_click',e=>{if(selectNearbyMinimum(el,e))return;const p=e.points[0];if(p.data?.meta?.kind==='trial')selectTrial(p.customdata[0]);else if(p.curveNumber===1)selectSolution(p.customdata[0],p.customdata[1]);});el._elliProfileClick=true;}});
 }

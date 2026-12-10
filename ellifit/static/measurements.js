@@ -137,7 +137,7 @@ function visibleMeasurementGroups(all=false) {
 function exportGroupResults() {
  const params=state.result.parameters;
  const columns=params.flatMap(p=>[p.label,'Periode '+p.symbol+' (nm)']);
- const rows=[['Gruppe','Quelle','Zeit_s','Messort','Azimut_Grad','Familie',...columns,'Anzahl_gleichwertig','Winkel_RMS_Grad','Kriterium','Bestimmbarkeit','Suchgrenze','Fehler']];
+ const rows=[['Gruppe','Quelle','Zeit_s','Messort','Azimut_Grad','Lösungsnr.',...columns,'Anzahl_gleichwertig','Winkel_RMS_Grad','Kriterium','Bestimmbarkeit','Suchgrenze','Fehler']];
  for(const [key,g] of groupResults){
   if(!key.startsWith($('batchGrouping').value+':'))continue;
   if(g.error){
@@ -185,7 +185,7 @@ function renderGroupResults() {
     '<td>'+int(f.rank)+'</td>'+cells.join('')+'<td>'+rmsText(f.rmse_deg)+'</td><td>'+notes.join(' · ')+'</td></tr>');
   }
  }
- $('groupFitTable').innerHTML='<table><thead><tr><th>Messgruppe</th><th>Familie</th>'+params.map(p=>'<th>'+parameterHeading(p)+'</th>').join('')+'<th>Winkel-RMS (°)</th><th>Hinweise</th></tr></thead><tbody>'+rowsHtml.join('')+'</tbody></table>';
+ $('groupFitTable').innerHTML='<table><thead><tr><th>Messgruppe</th><th>Lösung</th>'+params.map(p=>'<th>'+parameterHeading(p)+'</th>').join('')+'<th>Winkel-RMS (°)</th><th>Hinweise</th></tr></thead><tbody>'+rowsHtml.join('')+'</tbody></table>';
 
 }
 async function fitVisibleGroups(all=false) {
@@ -216,9 +216,9 @@ function renderAngleSuggestion() {
  if (!d) return;
  const angle=fmt(d.angle_deg,4)+'°', params=state.result.parameters;
  const msg=d.informative?'Zusätzlicher Messwinkel · '+angle:'Ein zusätzlicher Winkel trennt im geprüften Bereich nicht alle Kandidaten';
- box.innerHTML='<strong>'+msg+'</strong><details><summary>Modellvorhersagen und Auswahl des Winkels</summary><p>Verglichen wurden '+int(d.candidates_used)+' von '+int(d.candidates_total)+(d.rms_cutoff_deg==null?' nach dem Fitkriterium gleichwertige Kandidaten':' Kandidaten mit Winkel-RMS ≤ '+rmsText(d.rms_cutoff_deg)+'°')+' bei 45° bis 80° in Schritten von 0,5°. Bei '+angle+' ist der kleinste Abstand ihrer normierten Stokes-Vektoren am größten ('+fmt(d.smallest_stokes_distance,3)+'). Die experimentelle Auflösung und die erreichbaren Gerätewinkel sind zusätzlich zu berücksichtigen.</p><div class="scroll"><table><thead><tr><th>Familie / Lösung</th>'+
+ box.innerHTML='<strong>'+msg+'</strong><details><summary>Modellvorhersagen und Auswahl des Winkels</summary><p>Verglichen wurden '+int(d.candidates_used)+' von '+int(d.candidates_total)+(d.rms_cutoff_deg==null?' nach dem Fitkriterium gleichwertige Kandidaten':' Kandidaten mit Winkel-RMS ≤ '+rmsText(d.rms_cutoff_deg)+'°')+' bei 45° bis 80° in Schritten von 0,5°. Bei '+angle+' ist der kleinste Abstand ihrer normierten Stokes-Vektoren am größten ('+fmt(d.smallest_stokes_distance,3)+'). Die experimentelle Auflösung und die erreichbaren Gerätewinkel sind zusätzlich zu berücksichtigen.</p><div class="scroll"><table><thead><tr><th>Lösung</th>'+
   params.map(p=>'<th>'+parameterHeading(p)+'</th>').join('')+'<th class="red">Δ (°)</th><th class="blue">Ψ (°)</th></tr></thead><tbody>'+
-  d.predictions.map(p=>'<tr><td>'+int(p.family)+' / '+int(p.alias)+'</td>'+p.values.map((v,i)=>'<td>'+quantityValue(v,params[i])+'</td>').join('')+'<td class="red">'+fixedNumber(p.delta,3)+'</td><td class="blue">'+fixedNumber(p.psi,3)+'</td></tr>').join('')+'</tbody></table></div></details>';
+  d.predictions.map(p=>'<tr><td>'+solutionName(state.result.solutions.find(s=>s.rank===p.family),p.alias-1)+'</td>'+p.values.map((v,i)=>'<td>'+quantityValue(v,params[i])+'</td>').join('')+'<td class="red">'+fixedNumber(p.delta,3)+'</td><td class="blue">'+fixedNumber(p.psi,3)+'</td></tr>').join('')+'</tbody></table></div></details>';
 }
 
 function bindMeasurements() {

@@ -55,3 +55,22 @@ def test_save_as_keeps_original_and_conflict_requires_explicit_overwrite(tmp_pat
     assert stored['name'] == changed['name']
     assert stored['layers'][0]['thickness_nm'] == 147.2 if kind == 'model' else stored['n'] == 1.712
     assert not list(tmp_path.glob('*.tmp'))
+
+
+@pytest.mark.parametrize('kind', ['model', 'material'])
+def test_workspace_with_old_library_folder_cannot_overwrite_in_new_folder(tmp_path, monkeypatch, kind):
+    old_folder = tmp_path / 'old'
+    new_folder = tmp_path / 'new'
+    monkeypatch.setattr(server, 'MODEL_DIR' if kind == 'model' else 'MATERIAL_DIR', old_folder)
+    client = TestClient(server.app)
+    url = '/api/models' if kind == 'model' else '/api/materials'
+    body = {kind: document(kind), 'filename': 'Vorlage.json'}
+    assert client.post(url, json={**body, 'folder': str(old_folder)}).status_code == 200
+    assert client.post('/api/' + kind + '-folder', json={'path': str(new_folder)}).status_code == 200
+    assert client.post(url, json={**body, 'folder': str(new_folder)}).status_code == 200
+    contents = (new_folder / 'Vorlage.json').read_bytes()
+
+    body[kind]['name'] = 'Änderung aus dem früheren Tab'
+    response = client.post(url, json={**body, 'folder': str(old_folder), 'overwrite': True})
+    assert response.status_code == 409
+    assert (new_folder / 'Vorlage.json').read_bytes() == contents

@@ -863,5 +863,35 @@
     "version": "1.6.1",
     "check": "Direkter Fit im neuen Plot-Ausschnitt einschließlich eines zuvor unberechneten Teilbereichs. Originalimporte und Hauptabläufe aus 1.6.0 erneut geprüft. Keine JavaScript-Laufzeitfehler.",
     "passed": true
+  },
+  {
+    "version": "1.7.0",
+    "check": "Drei Auswertungen benannt, gewechselt und separat gefittet. Ein Hintergrundfit lief zu Ende, während ein anderer Tab sichtbar war.",
+    "passed": true
+  },
+  {
+    "version": "1.7.0",
+    "check": "Quick-Infos und Diagnosen mit Lösungsnummern und sichtbarer Auswahl jenseits der ersten 200 periodischen Einträge.",
+    "passed": true
+  },
+  {
+    "version": "1.7.0",
+    "check": "Tatsächliche Zwischenablage als HTML und TSV für ausgewählte und für alle Lösungen. Modellwerte, Suchgrenzen und ursprüngliche Messauswahl geprüft.",
+    "passed": true
+  },
+  {
+    "version": "1.7.0",
+    "check": "Winkel-RMS als einziger Fehlerwert in der Kopie eines Stokes-Fits. Stokes-Kontur im Plot weiterhin geprüft. Manuelle Kopieroption und sichere Textzellen geprüft.",
+    "passed": true
+  },
+  {
+    "version": "1.7.0",
+    "check": "2 286 Lösungszeilen beim Gesamtkopieren. Periodengleichung und Gesamtzahl für eine Familie mit 24 721 Wiederholungen.",
+    "passed": true
+  },
+  {
+    "version": "1.7.0",
+    "check": "Tab geschlossen und dessen Fit freigegeben. Gemeinsamen Modellordner gewechselt und geladenes Modell im anderen Tab geprüft.",
+    "passed": true
   }
 ]

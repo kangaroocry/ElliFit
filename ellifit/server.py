@@ -31,6 +31,7 @@ MATERIAL_DIR = Path(os.environ.get('ELLIFIT_MATERIALS', ROOT / 'materials')).exp
 RECIPE_DIR = Path(os.environ.get('ELLIFIT_RECIPES', ROOT / 'recipes')).expanduser().resolve()
 POOL = ThreadPoolExecutor(max_workers=1)
 JOBS = {}
+OPEN_WORKSPACES: set[uuid.UUID] = set()
 LOCK = threading.Lock()
 app = FastAPI(title='ElliFit', version=__version__)
 
@@ -59,15 +60,41 @@ async def bad_file(request, exc):
     return JSONResponse({'detail': f'Dateizugriff fehlgeschlagen: {exc}'}, status_code=400)
 
 
-@app.get('/')
-def home():
-    html = (STATIC / 'index.html').read_text(encoding='utf-8')
-    assets = ('app.js', 'documents.js', 'workspace.js', 'interactions.js', 'objective.js', 'measurements.js', 'workbench.js', 'style.css', 'workbench.css')
+WORKSHEET_ASSETS = ('app.js', 'documents.js', 'workspace.js', 'interactions.js', 'objective.js',
+                    'measurements.js', 'workbench.js', 'clipboard.js', 'style.css', 'workbench.css')
+
+
+def versioned_page(template, assets):
+    html = (STATIC / template).read_text(encoding='utf-8')
     bundle = hashlib.sha256(b''.join((STATIC / name).read_bytes() for name in assets)).hexdigest()[:16]
     for asset in ('/static/' + name for name in assets):
         html = html.replace('"' + asset + '"', '"' + asset + '?v=' + __version__ + '&amp;build=' + bundle + '"')
     html = html.replace('"/plotly.js"', '"/plotly.js?v=' + plotly.__version__ + '"')
     return HTMLResponse(html)
+
+
+@app.get('/')
+def home():
+    return versioned_page('tabs.html', ('tabs.js', 'tabs.css'))
+
+
+@app.get('/auswertung')
+def worksheet(workspace: uuid.UUID | None = None):
+    if workspace is not None:
+        with LOCK:
+            OPEN_WORKSPACES.add(workspace)
+    return versioned_page('index.html', WORKSHEET_ASSETS)
+
+
+@app.post('/api/auswertungen/{workspace}/schliessen')
+def close_workspace(workspace: uuid.UUID):
+    with LOCK:
+        OPEN_WORKSPACES.discard(workspace)
+        for key, job in list(JOBS.items()):
+            if job.get('workspace') == workspace:
+                job['cancel'].set()
+                del JOBS[key]
+    return dict(status='closed')
 
 
 @app.get('/plotly.js')
@@ -96,8 +123,9 @@ def validate_library_filename(name):
 
 def model_path(name):
     validate_library_filename(name)
-    p = MODEL_DIR / name
-    if p.is_symlink() or p.resolve().parent != MODEL_DIR:
+    directory = MODEL_DIR
+    p = directory / name
+    if p.is_symlink() or p.resolve().parent != directory:
         raise ValueError('Ungültiger Modellpfad.')
     return p
 
@@ -165,15 +193,16 @@ def save_recipe(filename: str, body: Recipe, overwrite: bool = False):
 
 @app.get('/api/models')
 def models():
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    directory = MODEL_DIR
+    directory.mkdir(parents=True, exist_ok=True)
     entries, invalid = [], []
-    for p in sorted(MODEL_DIR.glob('*.json')):
+    for p in sorted(directory.glob('*.json')):
         try:
             m = Model.model_validate_json(p.read_text(encoding='utf-8'))
             entries.append(dict(file=p.name, name=m.name))
         except (ValueError, OSError):
             invalid.append(p.name)
-    return dict(models=entries, invalid=invalid, model_dir=str(MODEL_DIR))
+    return dict(models=entries, invalid=invalid, model_dir=str(directory))
 
 
 @app.get('/api/models/{filename}')
@@ -188,19 +217,32 @@ class SaveModel(BaseModel):
     model: Model
     filename: str | None = None
     overwrite: bool = False
+    folder: str | None = None
+
+
+def save_library_file(name, document, folder, overwrite, *, material=False):
+    with LOCK:
+        directory = MATERIAL_DIR if material else MODEL_DIR
+        if folder is not None and folder != str(directory):
+            raise HTTPException(409, 'Der Bibliotheksordner wurde gewechselt. Bitte den Zielordner prüfen und erneut speichern.')
+        path = (material_path if material else model_path)(name)
+        directory.mkdir(parents=True, exist_ok=True)
+        if path.exists() and not overwrite:
+            raise HTTPException(409, dict(filename=name, message='Diese Datei existiert bereits.'))
+        with tempfile.NamedTemporaryFile(dir=directory, suffix='.tmp', delete=False) as handle:
+            temp = Path(handle.name)
+        try:
+            temp.write_text(document.model_dump_json(indent=2), encoding='utf-8')
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+    return dict(filename=name)
 
 
 @app.post('/api/models')
 def save_model(body: SaveModel):
     name = body.filename or (re.sub(r'[^\w-]+', '_', body.model.name).strip('_')[:120] or 'Modell') + '.json'
-    p = model_path(name)
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    if p.exists() and not body.overwrite:
-        raise HTTPException(409, dict(filename=name, message='Diese Datei existiert bereits.'))
-    temp = p.with_suffix('.json.tmp')
-    temp.write_text(body.model.model_dump_json(indent=2), encoding='utf-8')
-    temp.replace(p)
-    return dict(filename=name)
+    return save_library_file(name, body.model, body.folder, body.overwrite)
 
 
 class Folder(BaseModel):
@@ -214,7 +256,8 @@ def change_folder(body: Folder):
     path.mkdir(parents=True, exist_ok=True)
     if not path.is_dir():
         raise ValueError('Kein Modellordner.')
-    MODEL_DIR = path
+    with LOCK:
+        MODEL_DIR = path
     return dict(model_dir=str(path))
 
 
@@ -229,26 +272,29 @@ class SaveMaterial(BaseModel):
     material: Material
     filename: str | None = None
     overwrite: bool = False
+    folder: str | None = None
 
 
 def material_path(name):
     validate_library_filename(name)
-    p=MATERIAL_DIR/name
-    if p.is_symlink() or p.resolve().parent!=MATERIAL_DIR:
+    directory = MATERIAL_DIR
+    p = directory / name
+    if p.is_symlink() or p.resolve().parent != directory:
         raise ValueError('Ungültiger Materialpfad.')
     return p
 
 
 @app.get('/api/materials')
 def materials():
-    MATERIAL_DIR.mkdir(parents=True,exist_ok=True)
+    directory = MATERIAL_DIR
+    directory.mkdir(parents=True,exist_ok=True)
     entries,invalid=[],[]
-    for p in sorted(MATERIAL_DIR.glob('*.json')):
+    for p in sorted(directory.glob('*.json')):
         try:
             material=Material.model_validate_json(p.read_text(encoding='utf-8'))
             entries.append(dict(file=p.name,**material.model_dump()))
         except (OSError,ValueError): invalid.append(p.name)
-    return dict(materials=entries,invalid=invalid,material_dir=str(MATERIAL_DIR))
+    return dict(materials=entries,invalid=invalid,material_dir=str(directory))
 
 
 @app.get('/api/materials/{filename}')
@@ -265,10 +311,7 @@ def validate_material(material:Material):return material
 @app.post('/api/materials')
 def save_material(body:SaveMaterial):
     filename=body.filename or (re.sub(r'[^\w-]+','_',body.material.name).strip('_')[:120] or 'Material')+'.json'
-    p=material_path(filename);MATERIAL_DIR.mkdir(parents=True,exist_ok=True)
-    if p.exists() and not body.overwrite:raise HTTPException(409,dict(filename=filename,message='Diese Materialdatei existiert bereits.'))
-    temp=p.with_suffix('.json.tmp');temp.write_text(body.material.model_dump_json(indent=2),encoding='utf-8');temp.replace(p)
-    return dict(filename=filename)
+    return save_library_file(filename, body.material, body.folder, body.overwrite, material=True)
 
 
 @app.post('/api/material-folder')
@@ -276,7 +319,8 @@ def change_material_folder(body:Folder):
     global MATERIAL_DIR
     path=Path(body.path).expanduser().resolve();path.mkdir(parents=True,exist_ok=True)
     if not path.is_dir():raise ValueError('Kein Materialordner.')
-    MATERIAL_DIR=path
+    with LOCK:
+        MATERIAL_DIR=path
     return dict(material_dir=str(path))
 
 
@@ -315,7 +359,11 @@ def reference():
 
 
 def run_job(job, request):
-    job['status'] = 'running'
+    with LOCK:
+        if job['cancel'].is_set():
+            job.update(status='cancelled', message='Suche abgebrochen')
+            return
+        job['status'] = 'running'
     try:
         def progress(percent, message):
             job.update(progress=percent, message=message)
@@ -328,26 +376,33 @@ def run_job(job, request):
 
 
 @app.post('/api/fit')
-def fit(body: FitRequest):
+def fit(body: FitRequest, workspace: uuid.UUID | None = None, shown_job: str | None = None):
     obs = Observations([r.model_dump() for r in body.measurements], 'repeat', body.angle_tolerance)
     if obs.duplicates and body.duplicate_policy == 'ask':
         raise HTTPException(409, dict(type='duplicates', groups=obs.duplicates))
     with LOCK:
-        if any(j['status'] in ('queued', 'running') for j in JOBS.values()):
-            raise HTTPException(409, 'Es läuft bereits eine Suche.')
-        while len(JOBS) >= 6:
-            del JOBS[next(iter(JOBS))]
+        if workspace is not None and workspace not in OPEN_WORKSPACES:
+            raise HTTPException(409, 'Diese Auswertung wurde geschlossen.')
+        own_jobs = [key for key, job in JOBS.items() if job.get('workspace') == workspace]
+        if any(JOBS[key]['status'] in ('queued', 'running') for key in own_jobs):
+            raise HTTPException(409, 'In dieser Auswertung läuft bereits eine Suche.')
+        obsolete = own_jobs[:-5] if workspace is None else [key for key in own_jobs if key != shown_job]
+        for key in obsolete:
+            del JOBS[key]
+        waiting = any(job['status'] in ('queued', 'running') for job in JOBS.values())
         key = uuid.uuid4().hex
-        job = dict(status='queued', progress=0, message='Vorbereitung', cancel=threading.Event(), request=body.model_copy(deep=True))
+        job = dict(status='queued', progress=0, message='Wartet auf eine freie Berechnung …' if waiting else 'Vorbereitung',
+                   cancel=threading.Event(), request=body.model_copy(deep=True), workspace=workspace)
         JOBS[key] = job
-    POOL.submit(run_job, job, body.model_copy(deep=True))
+        POOL.submit(run_job, job, body.model_copy(deep=True))
     return dict(job_id=key)
 
 
 def job_by_id(key):
-    if key not in JOBS:
+    job = JOBS.get(key)
+    if job is None:
         raise HTTPException(404, 'Ergebnis nicht mehr im Sitzungsspeicher. Bitte neu fitten.')
-    return JOBS[key]
+    return job
 
 
 @app.get('/api/jobs/{key}')
@@ -358,7 +413,11 @@ def status(key: str):
 
 @app.post('/api/jobs/{key}/cancel')
 def cancel(key: str):
-    job_by_id(key)['cancel'].set()
+    with LOCK:
+        job = job_by_id(key)
+        job['cancel'].set()
+        if job['status'] == 'queued':
+            job.update(status='cancelled', message='Suche abgebrochen')
     return dict(status='cancelling')
 
 

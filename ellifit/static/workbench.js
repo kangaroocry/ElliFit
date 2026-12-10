@@ -199,7 +199,7 @@ function currentFinding() {
         tone:assessment.critical?'critical':'warn',detail:'Der beste Fit überschreitet '+assessment.threshold+'°. Messauswahl, Modell und Suchbereich prüfen.'};
     if(best.uncertainty?.weak) return {title:r.parameters.length===2?'Mindestens ein Fitparameter ist schwach bestimmbar':'Der Fitparameter ist schwach bestimmbar',tone:'warn',detail:r.parameters.map(p=>p.label).join(' und ')+' · Empfindlichkeit und Suchbereich prüfen.'};
     if(r.parameters.length===2 && best.uncertainty?.strongly_correlated) return {title:'Die beiden Fitparameter sind stark gekoppelt',tone:'warn',detail:r.parameters.map(p=>p.label).join(' und ')+' · '+(r.identifiability.profile?'Talverlauf in der Fehlerlandschaft prüfen.':'Parameterprofil unter Diagnosen prüfen.')};
-    if(good.length>1) return {title:int(good.length)+' Lösungsfamilien mit Winkel-RMS bis 0,1°',tone:'warn',detail:'Die Messung lässt mehrere Parameterkombinationen zu.'};
+    if(good.length>1) return {title:int(good.length)+' Lösungseinträge mit Winkel-RMS bis 0,1°',tone:'warn',detail:'Die Messung lässt mehrere Parameterkombinationen zu.'};
     if(best.periodic) return {title:int(best.alias_count)+(r.parameters.length===1&&r.parameters[0].path.endsWith('thickness_nm')?' gleichwertige Dicken':' gleichwertige Parameterkombinationen')+' im Suchbereich',tone:'warn',detail:familyEquationText(best)};
     if(best.at_boundary) return {title:'Bestes Ergebnis an der Suchgrenze',tone:'warn',detail:r.parameters.map((p,i)=>p.label+' = '+values[i]).join(' · ')};
     if(r.identifiability.saturated) return {title:'Zwei Parameter aus einem Einfallswinkel',tone:'warn',detail:'Kein unabhängiger Freiheitsgrad zur Prüfung des Modells.'};
@@ -222,8 +222,8 @@ function resultSnapshot() {
     return {stamp:state.fitCompletedAt, dataKey:state.fitDataKey, model:r.model.name, source:labels.join(' / ')+(context.label_count>3?' und '+int(context.label_count-3)+' weitere':''), angles:angleText,
         counts:int(r.counts.selected)+' Messpaare · '+int(r.counts.angles)+' Winkel', criterion:r.fit_objective.label,
         parameters:r.parameters.map((p,i)=>p.label+' = '+quantityValue(s.values[i],p)+(p.path.endsWith('thickness_nm')?' nm':'')),
-        selection:activeTrial()?'Probelösung T'+state.activeTrial:'Familie '+int(family.rank)+(family.periodic?' · Vertreter '+int(state.activeAlias+1)+' von '+int(family.alias_count):''),
-        rms:s.rmse_deg, fit:fmt(fitValue(s.q),5)+(fitMetric().unit==='degree'?'°':' (dimensionslos)'), family:familyEquation, families:r.counts.families, total:r.counts.aliases,
+        selection:activeTrial()?'Probelösung T'+state.activeTrial:solutionName(family,state.activeAlias),
+        rms:s.rmse_deg, fit:fmt(fitValue(s.q),5)+(fitMetric().unit==='degree'?'°':' (dimensionslos)'), family:familyEquation, total:r.counts.aliases,
         finding:currentFinding().title, ranges:r.parameters.map(p=>p.symbol+' '+quantityValue(p.lower,p)+'–'+quantityValue(p.upper,p)+' ('+p.scale+')'),
         metric:r.settings.metric, duplicates:r.settings.duplicate_policy, weighting:r.settings.uncertainty_mode};
 }
@@ -237,14 +237,14 @@ function renderFitComparison() {
     $('compareFits').hidden=!pinnedFit;
     if(!pinnedFit||!state.result)return;
     const now=resultSnapshot();
-    const fields=[['Modell',x=>x.model],['Messauswahl',x=>x.source+' · '+x.counts],['Freie Parameter und Grenzen',x=>x.ranges.join(' · ')],['Einfallswinkel',x=>x.angles],['Fitkriterium und Wert',x=>x.criterion+' · '+x.fit],['Wiederholungen',x=>x.duplicates==='average'?'Winkelmittelwerte':'Einzelwerte'],['Befund',x=>x.finding],['Gezeigte Auswahl',x=>x.selection],['Parameter',x=>x.parameters.join(' · ')],['Periodenfamilie',x=>x.family||'—'],['Winkel-RMS',x=>x.rms==null?'—':rmsText(x.rms)+'°']];
+    const fields=[['Modell',x=>x.model],['Messauswahl',x=>x.source+' · '+x.counts],['Freie Parameter und Grenzen',x=>x.ranges.join(' · ')],['Einfallswinkel',x=>x.angles],['Fitkriterium und Wert',x=>x.criterion+' · '+x.fit],['Wiederholungen',x=>x.duplicates==='average'?'Winkelmittelwerte':'Einzelwerte'],['Befund',x=>x.finding],['Gezeigte Auswahl',x=>x.selection],['Parameter',x=>x.parameters.join(' · ')],...(pinnedFit.family||now.family?[['Periodengleichung',x=>x.family||'—']]:[]),['Winkel-RMS',x=>x.rms==null?'—':rmsText(x.rms)+'°']];
     $('fitComparison').innerHTML='<p>'+ (pinnedFit.dataKey===now.dataKey?'Identische Messauswahl.':'Unterschiedliche Messauswahl. Fitgüten sind nur bedingt vergleichbar.')+'</p><table><thead><tr><th></th><th>Gemerkt</th><th>Angezeigt</th></tr></thead><tbody>'+
         fields.map(([label,toText])=>'<tr><th>'+label+'</th><td>'+esc(toText(pinnedFit))+'</td><td>'+esc(toText(now))+'</td></tr>').join('')+'</tbody></table>';
 }
 function printReport() {
     const s=resultSnapshot(), r=state.result;
     const warnings=[...$('fitCautions').querySelectorAll('article')].map(e=>[e.querySelector('summary').textContent,e.querySelector('p').textContent].join(' · '));
-    const rows=[['Modell',s.model],['Messdaten',s.source+' · '+s.counts],['Einfallswinkel',s.angles],['Optik',numericText(r.model.wavelength_nm,'wavelength')+' nm · Δ '+(r.model.delta_convention==='reversed'?'360° − arg(ρ)':'arg(ρ)')],['Suchbereich',s.ranges.join(' · ')],['Fitkriterium und Wert der Auswahl',s.criterion+' · '+s.fit],['Auswahl',s.selection],['Parameter der Auswahl',s.parameters.join(' · ')],['Winkel-RMS der Auswahl',s.rms==null?'Unbestimmt':rmsText(s.rms)+'°'],['Lösungen im Suchbereich',int(s.families)+' Familien · '+int(s.total)+' Parameterkombinationen'],['Periodengleichung',s.family||'—']];
+    const rows=[['Modell',s.model],['Messdaten',s.source+' · '+s.counts],['Einfallswinkel',s.angles],['Optik',numericText(r.model.wavelength_nm,'wavelength')+' nm · Δ '+(r.model.delta_convention==='reversed'?'360° − arg(ρ)':'arg(ρ)')],['Suchbereich',s.ranges.join(' · ')],['Fitkriterium und Wert der Auswahl',s.criterion+' · '+s.fit],['Auswahl',s.selection],['Parameter der Auswahl',s.parameters.join(' · ')],['Winkel-RMS der Auswahl',s.rms==null?'Unbestimmt':rmsText(s.rms)+'°'],['Lösungen im Suchbereich',int(s.total)],...(s.family?[['Periodengleichung',s.family]]:[])];
     $('printReport').innerHTML='<h1>ElliFit · Laborbericht</h1><p>'+esc(new Date(s.stamp).toLocaleString('de-DE'))+' · Version '+esc(UI_VERSION)+(state.resultStale?' · früherer Eingabestand':'')+'</p><h2>'+esc(s.finding)+'</h2><table>'+rows.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('')+'</table>'+
         (warnings.length?'<h2>Prüfhinweise</h2><p>'+esc(warnings.join(' · '))+'</p>':'');
     window.print();

@@ -123,7 +123,13 @@ function decorateWorkspacePlot(el){
  return el._elliDecorationTask=Promise.resolve(Plotly.relayout(el,patch)).finally(()=>{el._elliDecorating=false;});
 }
 function queuePlotDecoration(el){cancelAnimationFrame(el._elliDecorationFrame);el._elliDecorationFrame=requestAnimationFrame(()=>{el._elliDecorationFrame=null;decorateWorkspacePlot(el);});}
-function nextPaint(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
+function nextPaint(){
+ if(document.hidden||window.frameElement?.parentElement?.inert)return Promise.resolve();
+ return new Promise(resolve=>{
+  const fallback=setTimeout(resolve,250);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(fallback);resolve();}));
+ });
+}
 function scrollToEvaluation(){
  const target=$('evaluation'),header=document.querySelector('header');
  const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-(header?.getBoundingClientRect().height||0)-12);

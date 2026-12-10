@@ -40,11 +40,11 @@ function profileScope(){
  const d=state.result?.identifiability,p=d?.profile,chosen=selectedProfileBranch();
  if(!p)return d?.profile_reason||'Kein Talprofil vorhanden.';
  if(!chosen&&p.branches)return 'Für diese Wiederholung wurde kein Talast berechnet. '+(p.omitted_branches?'Die Anzahl der fortgesetzten Äste ist begrenzt.':'');
- const s=state.result.solutions[state.active];return `Talast zu Familie ${s.rank}, Lösung ${state.activeAlias+1} · ${parameterHover(selectedMember().values).replace(/<[^>]*>/g,'')}. ${p.boundary_rule||''} Die Gleichungen darunter gelten lokal an dieser Lösung. Von verschiedenen Lösungen fortgesetzte Verläufe können sich überlagern.`;
+ const s=state.result.solutions[state.active];return `Talast zu ${solutionName(s,state.activeAlias)} · ${parameterHover(selectedMember().values).replace(/<[^>]*>/g,'')}. ${p.boundary_rule||''} Die Gleichungen darunter gelten lokal an dieser Lösung. Von verschiedenen Lösungen fortgesetzte Verläufe können sich überlagern.`;
 }
 function renderBranchControl(){
  const p=state.result?.identifiability?.profile;
- $('profileBranch').innerHTML=(p?.branches||[]).map(b=>`<option value="${b.id}">Familie ${b.family} · Lösung ${b.alias+1}</option>`).join('');
+ $('profileBranch').innerHTML=(p?.branches||[]).map(b=>`<option value="${b.id}">${solutionName(state.result.solutions[b.family-1],b.alias)}</option>`).join('');
  const branch=selectedProfileBranch();$('profileBranch').value=branch?.id||'';$('profileScope').textContent=profileScope();
 }
 function renderFitCautions(){
@@ -56,7 +56,7 @@ function renderFitCautions(){
  if(assessment)flag(assessment.label,
   `Der Winkel-RMS des besten Fits beträgt ${rmsText(rms)}°. Er überschreitet ${assessment.threshold}°. Modell, Messauswahl und Suchgrenzen prüfen.`,
   assessment.critical);
- if(good.length>1)flag('Mehrere sehr gute Fits',`${int(good.length)} verschiedene Familien haben Winkel-RMS ≤ 0,1°. Aus dem kleinsten angezeigten Wert folgt keine eindeutige physikalische Lösung.`);
+ if(good.length>1)flag('Mehrere sehr gute Fits',`${int(good.length)} Lösungseinträge haben Winkel-RMS ≤ 0,1°.`);
  if(d.lack_of_fit_dof<=0&&r.parameters.length===2)flag(
   !activeTrial()&&r.solutions[state.active].mean_fit?.numerical_match?'Δ und Ψ getroffen · kein Freiheitsgrad zur Modellprüfung':'Kein verbleibender Freiheitsgrad zur Modellprüfung',
   'Ein Einfallswinkel liefert höchstens zwei unabhängige Winkelgrößen für zwei freie Parameter. Für eine unabhängige Modellprüfung einen weiteren Einfallswinkel messen.',true);
@@ -86,14 +86,22 @@ function renderFitCautions(){
    items.map(x=>'<article data-kind="'+(x.info?'info':x.critical?'critical':'warning')+'"><details'+(x.critical?' open':'')+'><summary>'+esc(x.title)+'</summary><p>'+esc(x.text)+'</p></details></article>').join('')+'</div>';
 
 }
+function periodicFamilyAxes(solution, params){
+ const base=solution.aliases[0].values;
+ return solution.periods.map((axis,i)=>{
+  const column=params.findIndex(p=>p.path===axis.path);
+  const last=Math.max(0,Math.floor((params[column].upper-base[column])/axis.period_nm+1e-10));
+  return {...axis,column,last,variable:solution.periods.length===1?'m':'m'+['₁','₂'][i]};
+ });
+}
 function periodicFamilyEquations(solution){
  const params=state.result.parameters,base=solution.aliases[0].values,variables=[],equations=[];
+ const axes=periodicFamilyAxes(solution,params);
  for(const [column,param]of params.entries()){
-  const periodIndex=solution.periods.findIndex(period=>period.path===param.path),period=solution.periods[periodIndex];
+  const period=axes.find(axis=>axis.column===column);
   const symbol=esc(parameterSymbol(param));
   if(period){
-   const variable=solution.periods.length===1?'m':'m'+['₁','₂'][periodIndex];
-   const last=Math.max(0,Math.floor((param.upper-base[column])/period.period_nm+1e-10));
+   const {variable,last}=period;
    equations.push(`<span class="family-equation" title="${esc(param.label)} · Gerundete Anzeige; Rechnung mit voller Präzision">${symbol} ≈ (${quantityValue(base[column],param)} + ${variable} · ${fmt(period.period_nm,Math.min(14,Math.max(6,Math.ceil(Math.log10(last+1))+5)))}) nm</span>`);
    variables.push(`${variable} = ${last===0?'0':last===1?'0, 1':'0, 1, …, '+int(last)}`);
   }else{
@@ -112,6 +120,10 @@ function visibleFamilyMembers(s,index){
 function familyMemberNumber(rank,index){
  return rank+'.'+(index+1);
 }
+function solutionName(solution, member=null){
+ if(!solution.periodic)return 'Lösung '+solution.rank;
+ return member==null?'Periodenfamilie '+solution.rank:'Lösung '+familyMemberNumber(solution.rank,member);
+}
 function jumpToFamilyMember(index){
  const family=state.result.solutions[index];
  const value=$('resultTable').querySelector('[data-alias-number="'+index+'"]').value.trim();
@@ -127,7 +139,7 @@ function renderFamilies(){
  const heading=`<tr><th>#</th>${params.map(p=>`<th>${parameterHeading(p)}</th>`).join('')}${metricHead}<th>Winkel-RMS (°)${extra?'':' ↓'}</th></tr>`;
  const shown=Math.min(r.solutions.length,Math.max(state.shownFamilies||120,state.active+1));
  $('familyPaging').hidden=false;$('moreFamilies').hidden=shown===r.solutions.length;
- $('familyCounter').textContent=`${int(r.counts.grid_minima)} ${r.counts.grid_minima===1?'Rasterminimum':'Rasterminima'} erkannt · ${int(r.counts.refined_grid_minima)} lokal verfeinert · ${int(shown)} von ${int(r.solutions.length)} ${r.solutions.length===1?'Familie':'Familien'} angezeigt`;
+ $('familyCounter').textContent=`${int(r.counts.grid_minima)} ${r.counts.grid_minima===1?'Rasterminimum':'Rasterminima'} erkannt · ${int(r.counts.refined_grid_minima)} lokal verfeinert · ${int(shown)} von ${int(r.solutions.length)} ${r.solutions.length===1?'Lösungseintrag':'Lösungseinträgen'} angezeigt`;
  $('resultTable').innerHTML=`<table class="families-table"><thead>${heading}</thead><tbody>${r.solutions.slice(0,shown).map((s,i)=>{
   const active=!state.activeTrial&&state.active===i,color=rmsColor(s.rmse_deg,.17);
   if(!s.periodic)return `<tr class="family-row ${active?'active':''}" data-family="${i}" title="${esc(m.label)}: ${fmt(fitValue(s.q),5)} (${metricUnit()})" style="background:${color}"><td>${s.rank}</td>${s.values.map((v,k)=>`<td>${quantityValue(v,params[k])}</td>`).join('')}${metricCells(s.q,s.rmse_deg)}</tr>${s.periods.length?`<tr><td colspan="${params.length+2+Number(extra)}"><small>Eine Wiederholung im Suchbereich · ${s.periods.map(p=>'T = '+fmt(p.period_nm,6)+' nm').join(' · ')}</small></td></tr>`:''}`;
@@ -140,7 +152,7 @@ function renderFamilies(){
  for(const el of $('resultTable').querySelectorAll('details[data-family-open]'))el.addEventListener('toggle',()=>el.open?expandedFamilies.add(Number(el.dataset.familyOpen)):expandedFamilies.delete(Number(el.dataset.familyOpen)));
  const active=r.solutions[state.active];
  $('activeLabel').textContent=activeTrial()?`Probelösung T${state.activeTrial} · nicht optimiert`:
-  active.periodic?`Lösung ${familyMemberNumber(active.rank,state.activeAlias)} · gleichwertige Wiederholung`:`Familie ${active.rank}`;
+  solutionName(active,state.activeAlias)+(active.periodic?' · gleichwertige Wiederholung':'');
 }
 function sameParameterRange([lo,hi],[otherLo,otherHi]){
  const magnitude=Math.max(Math.abs(lo),Math.abs(hi),Math.abs(otherLo),Math.abs(otherHi));

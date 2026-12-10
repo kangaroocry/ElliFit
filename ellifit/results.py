@@ -102,7 +102,7 @@ def finalize(request,obj,candidates,grids,points,scores,rms_grid,periodicity,war
     ordered.extend(sorted(cluster,key=lambda g:tuple(g['key'])))
     families=ordered
     solutions=[];all_aliases=[]
-    progress(88,'Periodenfamilien und Parameterunsicherheiten')
+    progress(88,'Lösungen und Parameterunsicherheiten')
     for rank,group in enumerate(families,1):
         aliases,total=alias_list(obj,group)
         if not aliases:continue
@@ -135,7 +135,7 @@ def finalize(request,obj,candidates,grids,points,scores,rms_grid,periodicity,war
     if diagnostics['saturated']:
         warnings.append('Gesättigter Fit: zwei freie Parameter bei einem Messwinkel. Die Winkelmittelwerte können interpoliert werden; es bleiben keine unabhängigen Freiheitsgrade zur Modellprüfung. χ²red aus derselben Wiederholstreuung ist hier kein Gütenachweis.')
     if diagnostics.get('strongly_correlated'):
-        warnings.append('Die Parameter sind stark gekoppelt. Das numerische Talprofil zeigt Kompensationspaare; Talpunkte sind keine zusätzlichen exakten Lösungen. Lokale Unsicherheiten gelten nur innerhalb der gewählten Familie.')
+        warnings.append('Die Parameter sind stark gekoppelt. Das numerische Talprofil zeigt Kompensationspaare; Talpunkte sind keine zusätzlichen exakten Lösungen. Lokale Unsicherheiten gelten in der Umgebung der gewählten Lösung.')
     for member in [*solutions, *all_aliases]:
         if member['rmse_deg'] is None or best['rmse_deg'] is None:
             member['equivalent'] = bool(abs(member['q']-best['q']) <= 1e-12 * max(1., best['q']))
@@ -183,7 +183,7 @@ def finalize(request,obj,candidates,grids,points,scores,rms_grid,periodicity,war
     periodicity['first_solutions']=sorted(equal,key=lambda a:tuple(a['values']))[:12]
     periodicity['equivalent_count']=sum(s['equivalent'] for s in solutions)
     periodicity['alias_count']=sum(s['alias_count'] for s in solutions if s['equivalent'])
-    periodicity['message']='Echte periodische Wiederholungen sind je Familie zu einem Listeneintrag zusammengefasst.' if any(s['periodic'] for s in solutions) else 'Keine exakte Periodenfamilie nachgewiesen. Ähnliche Fitgüte allein bedeutet keine Periodizität.'
+    periodicity['message']='Echte periodische Wiederholungen sind je Familie zu einem Listeneintrag zusammengefasst.' if any(s['periodic'] for s in solutions) else 'Keine periodischen Wiederholungen im Suchbereich.'
     # Legacy metadata kept for reading existing report tooling.
     if not any(s['periodic'] for s in solutions) and any(s['periods'] for s in solutions):
         periodicity['message'] = 'Analytische Dickenperiode vorhanden. Im Suchbereich liegt jeweils eine Wiederholung.'
@@ -217,9 +217,9 @@ def finalize(request,obj,candidates,grids,points,scores,rms_grid,periodicity,war
 
 
 def result_notices(result):
-    notices=[dict(kind='success',title='Fit abgeschlossen',text=f"{len(result['solutions'])} Lösungsfamilien berechnet.")]
+    notices=[dict(kind='success',title='Fit abgeschlossen',text=f"{len(result['solutions'])} Lösungseinträge berechnet.")]
     notices.append(dict(kind='success' if any(s['periodic'] for s in result['solutions']) else 'info',
-        title='Lösungsfamilien',text=result['periodicity']['message']+(
+        title='Periodizität',text=result['periodicity']['message']+(
             f" {result['discarded_boundary_minima']} weitere Randminima ausgeblendet." if result['discarded_boundary_minima'] else '')))
     if result.get('comparison', {}).get('phase_warning_angles'):
         notices.append(dict(kind='warning',title='Δ nahe der Polarisationsnullstelle',

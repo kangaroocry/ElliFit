@@ -179,3 +179,42 @@ def test_stokes_surface_remains_drawable_where_raw_rms_is_undefined():
     assert mesh['fit_triangles'] and not mesh['triangles']
     assert result['solutions'][0]['rmse_deg'] is None
     assert mesh['q'][mesh['fit_triangles'][0][0]] is not None
+
+
+def test_workspace_jobs_are_retained_and_cancelled_independently(monkeypatch):
+    from uuid import uuid4
+
+    monkeypatch.setattr(server, 'JOBS', {})
+    monkeypatch.setattr(server, 'OPEN_WORKSPACES', set())
+    queued = []
+    monkeypatch.setattr(server.POOL, 'submit', lambda fn, *args: queued.append((fn, args)))
+    c = TestClient(server.app)
+    model = Model().model_dump()
+    body = dict(model=model, measurements=data(model, [70.], [PATH], [100.]),
+                parameters=[dict(path=PATH, lower=80., upper=120.)], bootstrap_samples=0)
+
+    def start_workspace():
+        workspace = uuid4().hex
+        assert c.get('/auswertung', params={'workspace': workspace}).status_code == 200
+        response = c.post('/api/fit', params={'workspace': workspace}, json=body)
+        assert response.status_code == 200
+        return workspace, response.json()['job_id']
+
+    original_tab, visible_job = start_workspace()
+    server.JOBS[visible_job].update(status='completed', result={'result': 'original'})
+    other_tabs = [start_workspace() for _ in range(7)]
+    assert c.get('/api/jobs/' + visible_job + '/result').json() == {'result': 'original'}
+    assert 'Wartet' in c.get('/api/jobs/' + other_tabs[-1][1]).json()['message']
+    current = c.post('/api/fit', params={'workspace': original_tab, 'shown_job': visible_job}, json=body)
+    new_job = current.json()['job_id']
+    assert c.post('/api/fit', params={'workspace': original_tab}, json=body).status_code == 409
+    assert c.post('/api/jobs/' + new_job + '/cancel').status_code == 200
+    assert c.get('/api/jobs/' + new_job).json()['status'] == 'cancelled'
+    fn, args = queued[-1]
+    fn(*args)
+    assert c.get('/api/jobs/' + new_job).json()['status'] == 'cancelled'
+    assert c.get('/api/jobs/' + visible_job + '/result').status_code == 200
+    assert c.post('/api/auswertungen/' + original_tab + '/schliessen').status_code == 200
+    assert c.get('/api/jobs/' + visible_job).status_code == 404
+    assert c.get('/api/jobs/' + other_tabs[0][1]).json()['status'] == 'queued'
+    assert c.post('/api/fit', params={'workspace': original_tab}, json=body).status_code == 409

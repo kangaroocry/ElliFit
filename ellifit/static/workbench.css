@@ -87,6 +87,10 @@ body #evaluation .stats>div>strong {font-size:17px}body #evaluation .stats>div>s
 #evaluation .fit-cautions {padding:8px 12px;margin:8px 0}
 #analysisDetails .analysis-body {min-width:0}
 #opticsContent, #fitComparison {overflow-x:auto}
+.result-actions {display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.result-actions select {width:auto;min-width:0;max-width:100%}
+#clipboardDialog {width:min(720px, 94vw)}
+#clipboardText {display:block;width:100%;margin-bottom:10px;font-family:var(--mono)}
 #opticsContent table,#fitComparison table {width:100%;border-collapse:collapse}
 #opticsContent td,#fitComparison td,#fitComparison th {padding:5px 8px;vertical-align:top}
 #columnPreview {white-space:pre-wrap;overflow-wrap:anywhere;background:#edf3f2;color:var(--ink);padding:8px}

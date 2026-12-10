@@ -1,6 +1,15 @@
-# Prüfprotokoll – ElliFit 1.6.1
+# Prüfprotokoll – ElliFit 1.7.0
 
-Stand 20. November 2026. Numerik, API und Browseroberfläche wurden unter Linux geprüft. Die Windows-Ausführung steht aus.
+Stand 10. Dezember 2026. Numerik, API und Browseroberfläche wurden unter Linux geprüft. Die Windows-Ausführung steht aus.
+
+## Prüfung von 1.7.0
+
+**109 automatisierte Tests bestanden.** Ein Test mit den früheren Originaldateien wurde übersprungen. Neun JavaScript-Dateien bestanden die Syntaxprüfung.
+
+- Im Chromium-Browser wurden drei getrennte Auswertungen geöffnet, benannt und gewechselt. Ein Fit lief im Hintergrund ab. Beim Schließen eines Tabs blieben die Daten in den anderen Tabs verfügbar. Eigene Tests prüfen den Erhalt laufender und sichtbarer Fits sowie das gemeinsame Speicherverzeichnis.
+- Quick-Infos und Diagnosen verwendeten bei einfachen Ergebnissen „Lösung“. Eine periodische Wiederholung jenseits der ersten 200 Zeilen konnte ausgewählt und direkt kopiert werden.
+- Die Zwischenablage enthielt eine HTML-Tabelle und tabulatorgetrennten Text. Die Tests verglichen Einzel- und Gesamtkopie sowie die Werte aus einem früheren Eingabestand. Auch bei einer ausdrücklich gewählten Stokes-Darstellung enthielt die Kopie als Fehlerwert ausschließlich den Winkel-RMS.
+- Alle 2 286 Lösungen eines Testfits wurden mit ihren Parametern aufgelistet. Eine größere Periodenfamilie mit 24 721 Wiederholungen wurde durch Startwert, Periode, Zählerbereich und Gesamtzahl dargestellt. [Einzelne Browserprüfungen](Pruefdaten_Browser.json)
 
 ## Prüfung von 1.6.1
 

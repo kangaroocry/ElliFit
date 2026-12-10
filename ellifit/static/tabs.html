@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ElliFit 1.7.0</title>
+  <link rel="stylesheet" href="/static/tabs.css">
+  <script defer src="/static/tabs.js"></script>
+</head>
+<body>
+  <header class="workspace-bar">
+    <div id="worksheetTabs" class="worksheet-tabs" role="tablist" aria-label="Auswertungen"></div>
+    <div class="workspace-actions">
+      <button id="newWorksheet" type="button" aria-label="Neue Auswertung" title="Neue Auswertung">＋ <span>Neue Auswertung</span></button>
+      <button id="renameWorksheet" type="button">Umbenennen</button>
+    </div>
+  </header>
+  <main id="worksheets"></main>
+  <dialog id="worksheetNameDialog">
+    <form method="dialog">
+      <label for="worksheetName">Name der Auswertung</label>
+      <input id="worksheetName" maxlength="80" required>
+      <div class="workspace-actions">
+        <button value="cancel" formnovalidate>Abbrechen</button>
+        <button value="save">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
