@@ -1,10 +1,16 @@
-# ElliFit 1.8.0
+# ElliFit 1.9.0
 
-Lokale Auswertung monochromatischer Ellipsometrie mit globaler Suche nach einem oder zwei Schichtparametern. Eine ausgewählte X/Y-Lösung lässt sich mit einer zusätzlichen Dicke, einem Brechungsindex oder einem Extinktionskoeffizienten lokal verfeinern.
+ElliFit wertet monochromatische Ellipsometrie auf dem eigenen Rechner aus. Die globale Suche variiert einen oder zwei Schichtparameter. Eine gefundene X/Y-Lösung lässt sich mit bis zu vier weiteren Parametern gemeinsam lokal verfeinern.
 
-**[ElliFit 1.8.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.8.0/ElliFit_1.8.0.zip)** · [Versionsseite](https://github.com/kangaroocry/ElliFit/releases/tag/v1.8.0)
+**[ElliFit 1.9.0 als ZIP herunterladen](https://github.com/kangaroocry/ElliFit/releases/download/v1.9.0/ElliFit_1.9.0.zip)** · [Versionsseite](https://github.com/kangaroocry/ElliFit/releases/tag/v1.9.0)
 
 Unter Windows das ZIP vollständig entpacken und **`Start_Windows.bat`** doppelklicken. Der Starter verwendet auch WinPython aus dem Benutzer-PATH.
+
+## Neu in 1.9.0
+
+Im Tab **Modellfit und Lösungen** den gewünschten X/Y-Treffer oder eine konkrete periodische Wiederholung auswählen. **Mit weiteren Parametern verfeinern …** öffnet die lokalen Startwerte und Grenzen für bis zu vier weitere Dicken, Brechungsindizes oder Extinktionskoeffizienten.
+
+Die standardmäßig aktive Stabilitätsprüfung vergleicht bis zu 13 benachbarte Starts. Ergeben sich bei ähnlichem Winkel-RMS verschiedene Parameterwerte, zeigt ElliFit ihre beobachtete Spannweite und die zusammengehörigen Wertekombinationen. Die lokale Rechnung lässt sich abbrechen. Tabelle, Zwischenablage, CSV, JSON und Laborbericht berücksichtigen alle gefitteten Parameter. [Bedienung und mathematischer Hintergrund](https://github.com/kangaroocry/ElliFit/blob/v1.9.0/README.md)
 
 ## Neu in 1.8.0
 
